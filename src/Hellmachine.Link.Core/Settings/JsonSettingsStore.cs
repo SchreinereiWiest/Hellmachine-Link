@@ -68,6 +68,11 @@ public sealed class JsonSettingsStore<T>
         try
         {
             var bytes = JsonSerializer.SerializeToUtf8Bytes(value, WriteOptions);
+            if (bytes.Length > MaxBytes)
+            {
+                return false;
+            }
+
             await AtomicFile.WriteAsync(path, bytes, cancellationToken).ConfigureAwait(false);
             return true;
         }

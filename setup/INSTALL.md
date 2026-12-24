@@ -7,10 +7,10 @@ Das Paket enthält den WPF-Desktop, den Windows-Agenten und die .NET-Laufzeit. F
 Mit .NET-SDK gemäß `global.json` und PowerShell 7 auf Linux oder Windows aus dem Projektordner bauen.
 
 ```sh
-pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.3.0
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.4.0
 ```
 
-Der Build erzeugt `artifacts/Hellmachine-Link-0.3.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
+Der Build erzeugt `artifacts/Hellmachine-Link-0.4.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
 
 ## Installation und regelmäßige Updates
 
@@ -58,4 +58,11 @@ Der Windows-Laufzeittest ist ausstehend. Die nachfolgenden Prüfungen sind für 
 6. Paket B mit `Update` installieren. Neue Version, unveränderte Einstellungen, Startmenü, Dienst und Autostart prüfen. `Repair` mit Paket B wiederholen. Ein Rückwechsel mit `Repair` aus Paket A muss dessen Version wieder starten.
 7. `Uninstall` ausführen und neu anmelden. Der normale Windows-Desktop startet. Dienst, Startmenü- und Autostart-Verknüpfung sind entfernt. Maschinen- und Benutzerdateien bleiben erhalten.
 
-Die IPC- und DPAPI-Tests unter dem installierten Windows-Dienstkonto sowie Hardwareprüfungen stehen aus. Windows-Sitzung, Netzwerk und Telemetrie verwenden in dieser Foundation simulierte Werte.
+M1.1 bis M1.3 im normalen Benutzerkontext prüfen.
+
+1. Bei gestopptem Agenten zwischen allen vier Workspaces wechseln. Bestehende Fenster und Alt+Tab prüfen. Ein Profil und einen App-Eintrag hinzufügen, Namen und Reihenfolge ändern, Link neu starten und das Ergebnis prüfen. Im Editor **Standards wiederherstellen** testen. Nach Agent-Neustart muss das Dashboard die Workspace-Meldung bestätigen.
+2. Durch Overview, Workspaces, Compute, Network, Power und Settings navigieren. Bei 100 %, 125 % und gemischter DPI die Topbar auf beiden Monitoren prüfen. Randreservierung einschalten, Monitor wechseln, den Monitor trennen und die Topbar ausblenden. Die Work Area soll freigegeben werden. Link neu starten und erkennbare Reservierung und Position erneut prüfen.
+3. Lokale EXE, LNK auf dieselbe EXE, registrierte Paket-App-ID und HTTPS-Testziel konfigurieren. Per Klick starten, Fenster minimieren, erneut aus dem Dock fokussieren und mehrere Fenster öffnen. Fehlenden Pfad, gesperrten Fokus und eine App mit eigenem Dialog prüfen. URLs öffnen im Standardbrowser, laufende Tabs werden nicht ermittelt.
+4. Cursor vom Dock wegbewegen und den konfigurierten Timeout prüfen. Den unteren Rand berühren und prüfen, dass das aktive Fenster seinen Fokus behält. Dock per Tray öffnen, in Gaming dauerhaft ausblenden und Link und Explorer neu starten. Das Dock bleibt beim Rand verborgen, bis es über Topbar oder Tray ausdrücklich geöffnet wird. Windows-Taskleiste, Explorer und andere Workspace-Apps auf unverändertes Verhalten prüfen.
+
+Windows-Laufzeittests für IPC-ACLs, DPAPI, Appbar, mehrere Monitore, DPI und native App-Aktivierung stehen aus. Windows-Sitzung, Netzwerk und Telemetrie verwenden weiterhin simulierte Werte.

@@ -38,7 +38,8 @@ internal sealed class AgentWorker(
 
             var handler = new AgentRequestHandler(settings, async (state, token) =>
                 new AgentStatus(runtime.Version, runtime.Mode, started,
-                    await statusReader.ReadAsync(token), TelemetrySnapshot.Unknown, state), log);
+                    await statusReader.ReadAsync(token), TelemetrySnapshot.Unknown, state), log,
+                _ => log.Write(DiagnosticEvent.WorkspaceChanged));
 
             await using var server = endpoint.Listen();
             log.Write(DiagnosticEvent.AgentStarted);

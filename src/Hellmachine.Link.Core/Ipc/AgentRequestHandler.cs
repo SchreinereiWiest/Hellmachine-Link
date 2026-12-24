@@ -2,13 +2,15 @@ using System.Text.Json;
 using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Settings;
+using Hellmachine.Link.Core.Workspaces;
 
 namespace Hellmachine.Link.Core.Ipc;
 
 public sealed class AgentRequestHandler(
     JsonSettingsStore<MachineSettings> store,
     Func<SettingsState, CancellationToken, Task<AgentStatus>> getStatus,
-    DiagnosticLog log)
+    DiagnosticLog log,
+    Action<WorkspaceChanged>? workspaceChanged = null)
 {
     public async Task<AgentReply> HandleAsync(JsonDocument document, PeerAccess peer, CancellationToken cancellationToken)
     {
@@ -43,10 +45,12 @@ public sealed class AgentRequestHandler(
 
         var result = request.Operation switch
         {
-            AgentProtocol.GetState when request.Settings is null => AgentError.None,
+            AgentProtocol.GetState when request.Settings is null && request.Workspace is null => AgentError.None,
             AgentProtocol.UpdateSettings when !peer.CanWrite => AgentError.Forbidden,
-            AgentProtocol.UpdateSettings when request.Settings is { } settings && LinkSettings.IsValid(settings) =>
+            AgentProtocol.UpdateSettings when request.Workspace is null && request.Settings is { } settings && LinkSettings.IsValid(settings) =>
                 await SaveAsync(settings, cancellationToken).ConfigureAwait(false),
+            AgentProtocol.NotifyWorkspace when request.Settings is null && request.Workspace is { } change &&
+                WorkspaceValidation.IsId(change.WorkspaceId) => NotifyWorkspace(change),
             _ => AgentError.InvalidRequest,
         };
 
@@ -59,6 +63,12 @@ public sealed class AgentRequestHandler(
         var status = await getStatus(current.State, cancellationToken).ConfigureAwait(false);
         return new AgentReply(AgentProtocol.Version, AgentError.None,
             new AgentState(status, current.Value, peer.CanWrite && current.CanSave));
+    }
+
+    private AgentError NotifyWorkspace(WorkspaceChanged change)
+    {
+        workspaceChanged?.Invoke(change);
+        return AgentError.None;
     }
 
     private async Task<AgentError> SaveAsync(MachineSettings settings, CancellationToken cancellationToken)

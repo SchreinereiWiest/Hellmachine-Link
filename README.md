@@ -7,7 +7,7 @@ Hellmachine Link ist die lokale Windows-11-Anwendung für die Desktop-Erweiterun
 Für einen Windows-11-x64-Testbuild mit PowerShell 7 auf Linux oder Windows aus dem Projektordner ausführen.
 
 ```sh
-pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.3.0
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.4.0
 ```
 
 Das ZIP und seine SHA-256-Prüfsumme liegen in `artifacts/`. Auf der Hellmachine das ZIP entpacken und im entpackten Ordner in erhöhter **Windows PowerShell** starten.
@@ -81,8 +81,16 @@ dotnet run --project src/Hellmachine.Link.Desktop --launch-profile "Desktop (Win
 - Der Dienst speichert geschützte Zugangsdaten bei Bedarf als DPAPI-Ciphertext unter seinem virtuellen Konto. Die Foundation bietet dafür einen Dienstadapter. Eingabe und Verwendung realer Zugangsdaten gehören zu den Integrationen der späteren Meilensteine.
 - Dateilogs verwenden JSON-Zeilen und rollieren bei 1 MiB mit zwei Archiven. Der Dienst schreibt ausgewählte feste Ereigniscodes auch ins Windows-Anwendungsprotokoll. Zugangsdaten, IPC-Nutzdaten und Ausnahmetexte gelangen über diese Logger-Schnittstelle nicht in die Logs. [M0.2](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/3)
 
+## Workspaces, Topbar und Dock
+
+- Die Topbar wechselt zwischen CAD, Office, Development und Gaming. Im Dashboard unter **Workspaces** lassen sich Profile, Reihenfolge, Symbole, Monitor, App-Ziele, Dock und Topbar bearbeiten. `workspaces.json` liegt neben `user.json`. Der Desktop stellt den letzten Workspace beim Start wieder her. Fehlt der Agent, bleibt die Auswahl lokal bedienbar und der letzte Wechsel wird bei der nächsten Verbindung gemeldet. Die Meldung ändert keine Maschinenrichtlinie. [M1.1](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/5)
+- Die Topbar zeigt Uhrzeit und Agentstatus. Die sechs Dashboard-Seiten sind mit der Tastatur erreichbar. Sensorwerte, Harness und ausstehende Steuerungen sind im UI gekennzeichnet. Die Randreservierung ist pro Profil konfigurierbar und standardmäßig aus. Der Desktop meldet die Reservierung beim Ausblenden oder Beenden ab. [M1.2](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/6) · [Windows-Appbar-API](https://learn.microsoft.com/windows/win32/shell/application-desktop-toolbars)
+- Das Dock zeigt die Apps des aktiven Profils. Angeheftete Einträge stehen innerhalb dieses Profils zuerst. Beim unteren Bildschirmrand erscheint das Dock ohne Aktivierung. Über **Dock anzeigen** in der Topbar oder im Tray lässt es sich auch per Tastatur öffnen. **Dock im Workspace dauerhaft ausblenden** sperrt das Einblenden am Rand, bis es ausdrücklich wieder aktiviert wird. [M1.3](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/7)
+
+App-Ziele werden lokal im Profileditor gesetzt. Unterstützt sind absolute lokale EXE- und LNK-Pfade, Paket-App-IDs wie `Paketfamilie!App` und HTTPS-Adressen. EXE-Argumente werden zeilenweise als einzelne Argumente erfasst. Eine LNK wird als lokaler EXE-Start mit ihren gespeicherten Argumenten ausgewertet. Das Dock startet oder fokussiert Apps ausschließlich über eine bewusste Auswahl. HTTPS-Adressen werden im Standardbrowser geöffnet. Die gespeicherten Layoutregeln sind für M1.4 vorgesehen. [M1.4](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/8)
+
 ## Prüfstand
 
-Unter Linux mit SDK `10.0.405` bestanden der Restore mit Lock-Dateien, der Solution-Build einschließlich WPF-Ziel ohne Warnungen und die 24 automatisierten Tests. Im Konsolenmodus wurden Start und Stopp, Healthcheck, das Verwerfen einer älteren IPC-Version und das Laden der geänderten Maschinenrichtlinie nach einem Neustart geprüft. Das Windows-x64-Paket wurde unter Linux erstellt.
+Unter Linux mit SDK `10.0.405` bestanden der Restore mit Lock-Dateien, der Solution-Build einschließlich WPF-Ziel ohne Warnungen und alle 35 automatisierten Tests. Zusätzlich bestätigte der laufende Konsolen-Agent eine gültige Workspace-Meldung und lehnte eine ungültige Workspace-ID ab. Das Windows-x64-Updatepaket wurde unter Linux erstellt.
 
 Die Abnahme von Windows-Dienst, IPC-ACL, DPAPI, WPF und Installationsablauf erfolgt auf der Hellmachine. Die [Prüfschritte](setup/INSTALL.md#prüfung-auf-der-hellmachine) enthalten auch den Wechsel zwischen Testversionen.

@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string] $Version = '0.3.0',
+    [string] $Version = '0.4.0',
 
     [ValidateSet('win-x64', 'win-arm64')]
     [string] $Runtime = 'win-x64'

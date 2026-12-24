@@ -5,12 +5,35 @@ using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Ipc;
 using Hellmachine.Link.Core.Settings;
+using Hellmachine.Link.Core.Workspaces;
 using Xunit;
 
 namespace Hellmachine.Link.Tests;
 
 public sealed class AgentProtocolTests
 {
+    [Fact]
+    public async Task WorkspaceNotificationIsAdvisoryAndRequiresAnAuthenticatedPeer()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = LinkSettings.Machine(directory.File("machine.json"));
+        var events = new List<WorkspaceChanged>();
+        var handler = new AgentRequestHandler(store, (state, _) => Task.FromResult(SampleStatus(state)),
+            new DiagnosticLog(directory.File("agent.jsonl")), events.Add);
+        using var request = JsonDocument.Parse("""
+            {"version":1,"operation":"workspaceChanged","settings":null,"workspace":{"workspaceId":"gaming"}}
+            """);
+        using var invalid = JsonDocument.Parse("""
+            {"version":1,"operation":"workspaceChanged","settings":null,"workspace":{"workspaceId":"./bad"}}
+            """);
+
+        Assert.Equal(AgentError.Forbidden, (await handler.HandleAsync(request, default, CancellationToken.None)).Error);
+        Assert.Equal(AgentError.InvalidRequest, (await handler.HandleAsync(invalid, new(true, false), CancellationToken.None)).Error);
+        Assert.Equal(AgentError.None, (await handler.HandleAsync(request, new(true, false), CancellationToken.None)).Error);
+        Assert.Equal(new WorkspaceChanged("gaming"), Assert.Single(events));
+        Assert.False(File.Exists(directory.File("machine.json")));
+    }
+
     [Fact]
     public async Task PermitsReadsButOnlyWritesForAnAuthorizedPeer()
     {

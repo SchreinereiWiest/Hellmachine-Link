@@ -1,10 +1,15 @@
 using System.Text.Json;
 using Hellmachine.Link.Core.Contracts;
+using Hellmachine.Link.Core.Workspaces;
 
 namespace Hellmachine.Link.Core.Settings;
 
 public static class LinkSettings
 {
+    public static JsonSettingsStore<WorkspaceSettings> Workspaces(string path) =>
+        new(path, WorkspaceDefaults.Create(), WorkspaceValidation.IsValid,
+            _ => throw new JsonException("Workspace profiles start at schema 1."));
+
     public static JsonSettingsStore<MachineSettings> Machine(string path) =>
         new(path, MachineSettings.Defaults, IsValid,
             json => new(SettingsSchema.Current, new ComputePolicy(json.Deserialize<MachineV0>(LinkJson.Options)!.AllowNewJobs)));

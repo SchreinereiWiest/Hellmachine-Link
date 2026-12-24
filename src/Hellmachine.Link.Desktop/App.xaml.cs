@@ -3,6 +3,8 @@ using System.IO;
 using System.Windows;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Settings;
+using Hellmachine.Link.Core.Workspaces;
+using Hellmachine.Link.Desktop.Shell;
 using Hellmachine.Link.Windows.Ipc;
 using Forms = System.Windows.Forms;
 
@@ -65,11 +67,27 @@ public partial class App : Application
                 return;
             }
 
+            var workspaceStore = LinkSettings.Workspaces(Path.Combine(data, "workspaces.json"));
+            var workspaceSettings = await workspaceStore.LoadAsync(token);
+            if (workspaceSettings.State == SettingsState.Defaults &&
+                await workspaceStore.TrySaveAsync(workspaceSettings.Value, token))
+            {
+                workspaceSettings = new(workspaceSettings.Value, SettingsState.Loaded);
+            }
+
+            var workspaces = new WorkspaceManager(workspaceStore, workspaceSettings);
             var client = new LinkPipeEndpoint(installed).CreateClient(TimeSpan.FromSeconds(3));
-            var viewModel = new MainWindowViewModel(installed, client, store, settings, log);
+            var viewModel = new MainWindowViewModel(installed, client, store, settings, log, workspaces);
             var window = new MainWindow(viewModel, token);
             MainWindow = window;
-            AddTrayIcon(window);
+            var dock = new FloatingDock(window, workspaces, token);
+            var topbar = new Topbar(window, dock, viewModel, token);
+            window.Closed += (_, _) =>
+            {
+                topbar.CloseForExit();
+                dock.CloseForExit();
+            };
+            AddTrayIcon(window, topbar, dock);
 
             if (!settings.CanSave)
             {
@@ -82,7 +100,8 @@ public partial class App : Application
             }
 
             log.Write(DiagnosticEvent.DesktopStarted);
-            window.Show();
+            topbar.Show();
+            if (!autostart) { window.Show(); }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -97,10 +116,17 @@ public partial class App : Application
         }
     }
 
-    private static void AddTrayIcon(Window window)
+    private static void AddTrayIcon(MainWindow window, Topbar topbar, FloatingDock dock)
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Öffnen", null, (_, _) => ShowWindow());
+        menu.Items.Add("Dashboard öffnen", null, (_, _) => window.ShowPage(DashboardPage.Overview));
+        menu.Items.Add("Dock anzeigen", null, async (_, _) => await dock.RevealAsync());
+        menu.Items.Add("Dock im Workspace dauerhaft ausblenden", null, async (_, _) => await dock.HidePersistentlyAsync());
+        menu.Items.Add("Topbar ein-/ausblenden", null, (_, _) =>
+        {
+            if (topbar.IsVisible) { topbar.Hide(); }
+            else { topbar.Show(); }
+        });
         menu.Items.Add("Beenden", null, (_, _) => window.Close());
 
         var tray = new Forms.NotifyIcon
@@ -110,22 +136,11 @@ public partial class App : Application
             ContextMenuStrip = menu,
             Visible = true,
         };
-        tray.DoubleClick += (_, _) => ShowWindow();
+        tray.DoubleClick += (_, _) => window.ShowPage(DashboardPage.Overview);
         window.Closed += (_, _) =>
         {
             tray.Dispose();
             menu.Dispose();
         };
-
-        void ShowWindow()
-        {
-            window.Show();
-            if (window.WindowState == WindowState.Minimized)
-            {
-                window.WindowState = WindowState.Normal;
-            }
-
-            window.Activate();
-        }
     }
 }

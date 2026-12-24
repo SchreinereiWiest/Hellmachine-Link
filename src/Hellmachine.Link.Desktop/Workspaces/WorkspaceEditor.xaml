@@ -1,0 +1,85 @@
+<Window x:Class="Hellmachine.Link.Desktop.Workspaces.WorkspaceEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Hellmachine.Link.Desktop.Workspaces"
+        Title="Workspace-Profile" Width="870" Height="680" MinWidth="620" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" xml:lang="de-DE" Style="{StaticResource LinkWindow}">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Result" TextWrapping="Wrap" Margin="0,8,0,8" />
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Standards wiederherstellen" Click="Reset" />
+                <Button Content="Abbrechen" IsCancel="True" />
+                <Button Content="Übernehmen" IsDefault="True" Click="Apply" />
+            </WrapPanel>
+        </StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="Profile" FontWeight="SemiBold" />
+                <ListBox x:Name="Profiles" DisplayMemberPath="Name" Height="210" SelectionChanged="SelectProfile"
+                         AutomationProperties.Name="Workspace-Profile" />
+                <WrapPanel>
+                    <Button Content="Hinzufügen" Click="AddProfile" />
+                    <Button Content="Entfernen" Click="RemoveProfile" />
+                    <Button Content="Nach oben" Click="ProfileUp" />
+                    <Button Content="Nach unten" Click="ProfileDown" />
+                </WrapPanel>
+            </StackPanel>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ProfileFields" Margin="0,0,8,0">
+                    <WrapPanel>
+                        <StackPanel><TextBlock Text="Workspace-Name" /><TextBox Width="180" MaxLength="64" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Workspace-Name" /></StackPanel>
+                        <StackPanel><TextBlock Text="Symbol" /><TextBox Width="60" MaxLength="8" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Workspace-Symbol" /></StackPanel>
+                        <StackPanel><TextBlock Text="Monitor (leer = primär)" /><ComboBox x:Name="MonitorPicker" Width="154" IsEditable="True" Text="{Binding MonitorId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Zielmonitor" /></StackPanel>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <StackPanel><TextBlock Text="Topbar-Höhe in DIP" /><TextBox Width="105" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Topbar-Höhe" /></StackPanel>
+                        <StackPanel><TextBlock Text="Compute-Profil-ID" /><TextBox Width="160" Text="{Binding ComputePolicyId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Compute-Profil-ID" /></StackPanel>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,8,0,4">
+                        <CheckBox Content="Oberen Bildschirmrand reservieren" IsChecked="{Binding ReserveEdge}" />
+                        <CheckBox Content="Als aktiven Workspace wählen" IsChecked="{Binding IsActive}" Click="ChooseActive" />
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,8">
+                        <CheckBox Content="Dock verwenden" IsChecked="{Binding DockEnabled}" />
+                        <CheckBox Content="Automatisch ausblenden" IsChecked="{Binding AutoHide}" />
+                        <CheckBox Content="Dauerhaft ausblenden" IsChecked="{Binding Hidden}" />
+                        <StackPanel><TextBlock Text="Ausblendzeit in ms" /><TextBox Width="110" Text="{Binding HideDelay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Ausblendzeit" /></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="Apps" FontWeight="SemiBold" />
+                    <ListBox x:Name="Apps" ItemsSource="{Binding Apps}" DisplayMemberPath="Name" Height="120"
+                             AutomationProperties.Name="Apps im Workspace" />
+                    <WrapPanel>
+                        <Button Content="App hinzufügen" Click="AddApp" />
+                        <Button Content="App entfernen" Click="RemoveApp" />
+                        <Button Content="Nach oben" Click="AppUp" />
+                        <Button Content="Nach unten" Click="AppDown" />
+                    </WrapPanel>
+                    <StackPanel DataContext="{Binding SelectedItem, ElementName=Apps}">
+                        <WrapPanel>
+                            <StackPanel><TextBlock Text="App-Name" /><TextBox Width="180" MaxLength="64" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App-Name" /></StackPanel>
+                            <StackPanel><TextBlock Text="Symbol" /><TextBox Width="60" MaxLength="8" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App-Symbol" /></StackPanel>
+                            <StackPanel><TextBlock Text="Zieltyp" /><ComboBox Width="140" ItemsSource="{x:Static local:WorkspaceEditor.AppKinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="App-Zieltyp" /></StackPanel>
+                        </WrapPanel>
+                        <TextBlock Text="Ziel" />
+                        <TextBox MaxLength="1024" Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App-Ziel" />
+                        <TextBlock Text="{Binding TargetInfo}" Foreground="#FFC17D" TextWrapping="Wrap" />
+                        <TextBlock Text="EXE-Argumente (ein Argument pro Zeile)" Margin="0,6,0,0" />
+                        <TextBox AcceptsReturn="True" MinHeight="56" VerticalScrollBarVisibility="Auto"
+                                 Text="{Binding Arguments, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="EXE-Argumente" />
+                        <WrapPanel Margin="0,8,0,8">
+                            <CheckBox Content="Im Workspace anheften" IsChecked="{Binding Pinned}" />
+                            <CheckBox Content="Layoutregel speichern" IsChecked="{Binding HasPlacement}" />
+                        </WrapPanel>
+                        <WrapPanel IsEnabled="{Binding HasPlacement}">
+                            <StackPanel><TextBlock Text="Layoutmonitor" /><TextBox Width="140" Text="{Binding LayoutMonitor, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Layoutmonitor" /></StackPanel>
+                            <StackPanel><TextBlock Text="Links in %" /><TextBox Width="80" Text="{Binding Left, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Linker Rand" /></StackPanel>
+                            <StackPanel><TextBlock Text="Breite in %" /><TextBox Width="80" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Layoutbreite" /></StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

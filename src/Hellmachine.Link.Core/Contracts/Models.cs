@@ -3,9 +3,6 @@ using Hellmachine.Link.Core.Settings;
 
 namespace Hellmachine.Link.Core.Contracts;
 
-public sealed record Workspace(string Id, string Name, IReadOnlyList<AppDefinition> Apps);
-public sealed record AppDefinition(string Id, string Name, MonitorRule? Placement);
-public sealed record MonitorRule(string MonitorId, int LeftPercent, int WidthPercent);
 public sealed record ComputePolicy(bool AllowNewJobs);
 
 public enum JobState

@@ -1,33 +1,68 @@
 <Window x:Class="Hellmachine.Link.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Hellmachine Link"
-        xml:lang="de-DE"
-        Width="480"
-        MinWidth="420"
-        SizeToContent="Height"
-        WindowStartupLocation="CenterScreen">
-    <StackPanel Margin="24">
-        <TextBlock Text="{Binding Connection}" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding WindowsSession, StringFormat='Windows-Sitzung: {0}'}" Margin="0,14,0,0" />
-        <TextBlock Text="{Binding Network, StringFormat='Netzwerk: {0}'}" Margin="0,4,0,0" />
-
-        <Separator Margin="0,18,0,12" />
-        <CheckBox Content="Desktop bei Windows-Anmeldung starten"
-                  IsEnabled="{Binding CanChangeAutostart}"
-                  IsChecked="{Binding StartWithWindows, Mode=OneWay}"
-                  Click="SaveAutostart" />
-        <TextBlock Text="{Binding UserSettingsInfo}" TextWrapping="Wrap" Margin="0,4,0,12" />
-
-        <CheckBox Content="Neue Compute-Jobs zulassen"
-                  IsEnabled="{Binding CanChangeMachineSettings}"
-                  IsChecked="{Binding AllowNewJobs, Mode=OneWay}"
-                  Click="SaveMachinePolicy" />
-        <TextBlock Text="{Binding MachineSettingsInfo}" TextWrapping="Wrap" Margin="0,4,0,16" />
-
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Aktualisieren" Padding="12,4" Click="Refresh" />
-            <Button Content="Ausblenden" Padding="12,4" Margin="8,0,0,0" Click="HideToTray" />
-        </StackPanel>
-    </StackPanel>
+        Title="Hellmachine Link" Width="870" Height="570" MinWidth="560" MinHeight="385" Style="{StaticResource LinkWindow}"
+        WindowStartupLocation="CenterScreen" xml:lang="de-DE">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="145" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <DockPanel Background="{StaticResource PanelBrush}" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Top" Text="Hellmachine Link" FontWeight="SemiBold" Margin="12,18,0,12" />
+            <Button DockPanel.Dock="Bottom" Margin="9,9,9,12" Content="_Ausblenden" Click="HideToTray" />
+            <ListBox x:Name="Navigation" DockPanel.Dock="Top" BorderThickness="0" Background="Transparent"
+                     AutomationProperties.Name="Dashboard-Navigation" SelectionChanged="NavigationChanged">
+                <ListBoxItem Content="Overview" /><ListBoxItem Content="Workspaces" /><ListBoxItem Content="Compute" />
+                <ListBoxItem Content="Network" /><ListBoxItem Content="Power" /><ListBoxItem Content="Settings" />
+            </ListBox>
+        </DockPanel>
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="24">
+                <StackPanel x:Name="OverviewPage">
+                    <TextBlock Text="{Binding DashboardWorkspace}" Style="{StaticResource TitleText}" />
+                    <Border Padding="14" Background="{StaticResource PanelBrush}" CornerRadius="7">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Connection}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding WorkspaceSync}" Style="{StaticResource SecondaryText}" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding WindowsSession, StringFormat='Windows-Sitzung: {0}'}" Margin="0,12,0,4" />
+                            <TextBlock Text="{Binding Network, StringFormat='Netzwerk: {0}'}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="CPU, GPU und RAM · keine Messwerte verfügbar" Style="{StaticResource SecondaryText}" Margin="0,16,0,8" />
+                    <Button HorizontalAlignment="Left" Content="_Aktualisieren" Click="Refresh" />
+                </StackPanel>
+                <StackPanel x:Name="WorkspacesPage" Visibility="Collapsed">
+                    <TextBlock Text="Workspaces" Style="{StaticResource TitleText}" />
+                    <TextBlock Text="Aktiver Workspace" Margin="0,0,0,5" />
+                    <ListBox x:Name="WorkspaceSelector" DisplayMemberPath="Name" SelectionChanged="SelectWorkspace"
+                             AutomationProperties.Name="Aktiver Workspace" />
+                    <Button Content="_Profile bearbeiten" HorizontalAlignment="Left" Click="EditWorkspaces" Margin="0,12,0,8" />
+                    <TextBlock Text="{Binding WorkspaceSync}" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+                <StackPanel x:Name="ComputePage" Visibility="Collapsed">
+                    <TextBlock Text="Compute" Style="{StaticResource TitleText}" />
+                    <CheckBox Content="Neue Compute-Jobs zulassen"
+                              IsEnabled="{Binding CanChangeMachineSettings}"
+                              IsChecked="{Binding AllowNewJobs, Mode=OneWay}" Click="SaveMachinePolicy" />
+                    <TextBlock Text="{Binding MachineSettingsInfo}" Style="{StaticResource SecondaryText}" />
+                    <TextBlock Text="Harness-Anbindung und Jobstatus stehen aus." Style="{StaticResource SecondaryText}" Margin="0,16,0,0" />
+                </StackPanel>
+                <StackPanel x:Name="NetworkPage" Visibility="Collapsed">
+                    <TextBlock Text="Network" Style="{StaticResource TitleText}" />
+                    <TextBlock Text="{Binding Network, StringFormat='Netzwerk: {0}'}" />
+                    <TextBlock Text="Netzwerk- und Storage-Monitoring stehen aus." Style="{StaticResource SecondaryText}" Margin="0,10,0,0" />
+                </StackPanel>
+                <StackPanel x:Name="PowerPage" Visibility="Collapsed">
+                    <TextBlock Text="Power" Style="{StaticResource TitleText}" />
+                    <TextBlock Text="Energie- und Standby-Steuerung stehen aus." Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+                <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
+                    <TextBlock Text="Settings" Style="{StaticResource TitleText}" />
+                    <CheckBox Content="Desktop bei Windows-Anmeldung starten"
+                              IsEnabled="{Binding CanChangeAutostart}"
+                              IsChecked="{Binding StartWithWindows, Mode=OneWay}" Click="SaveAutostart" />
+                    <TextBlock Text="{Binding UserSettingsInfo}" Style="{StaticResource SecondaryText}" />
+                    <Button Content="Workspace-_Profile bearbeiten" HorizontalAlignment="Left" Click="EditWorkspaces" Margin="0,12,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Window>

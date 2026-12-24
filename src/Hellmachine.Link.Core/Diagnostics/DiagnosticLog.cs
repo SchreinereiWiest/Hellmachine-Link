@@ -14,6 +14,7 @@ public enum DiagnosticEvent
     RequestRejected,
     DesktopStarted,
     DesktopFailed,
+    WorkspaceChanged,
 }
 
 public sealed class DiagnosticLog

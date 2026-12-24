@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text.Json;
 using Hellmachine.Link.Core.Settings;
+using Hellmachine.Link.Core.Workspaces;
 
 namespace Hellmachine.Link.Core.Ipc;
 
@@ -14,6 +15,9 @@ public sealed class AgentPipeClient(
 
     public Task<AgentReply> UpdateSettingsAsync(MachineSettings settings, CancellationToken cancellationToken) =>
         SendAsync(new(AgentProtocol.Version, AgentProtocol.UpdateSettings, settings), cancellationToken);
+
+    public Task<AgentReply> NotifyWorkspaceAsync(WorkspaceChanged change, CancellationToken cancellationToken) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.NotifyWorkspace, null, change), cancellationToken);
 
     private async Task<AgentReply> SendAsync(AgentRequest request, CancellationToken cancellationToken)
     {
