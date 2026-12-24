@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Hellmachine.Link.Agent/Hellmachine.Link.Agent.csproj" />
+    <Project Path="src/Hellmachine.Link.Core/Hellmachine.Link.Core.csproj" />
+    <Project Path="src/Hellmachine.Link.Desktop/Hellmachine.Link.Desktop.csproj" />
+    <Project Path="src/Hellmachine.Link.Integrations/Hellmachine.Link.Integrations.csproj" />
+    <Project Path="src/Hellmachine.Link.Windows/Hellmachine.Link.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Hellmachine.Link.Tests/Hellmachine.Link.Tests.csproj" />
+  </Folder>
+</Solution>

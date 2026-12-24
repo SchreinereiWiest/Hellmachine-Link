@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "hellmachine.link.core": {
+        "type": "Project"
+      },
+      "hellmachine.link.integrations": {
+        "type": "Project",
+        "dependencies": {
+          "Hellmachine.Link.Core": "[1.0.0, )"
+        }
+      },
+      "hellmachine.link.windows": {
+        "type": "Project",
+        "dependencies": {
+          "Hellmachine.Link.Core": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

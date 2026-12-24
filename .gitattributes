@@ -1,0 +1,2 @@
+# Use the same line endings for text files on Windows and Linux.
+* text=auto eol=lf

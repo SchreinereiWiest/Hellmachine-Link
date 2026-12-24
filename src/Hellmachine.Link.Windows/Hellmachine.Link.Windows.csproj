@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Hellmachine.Link.Core/Hellmachine.Link.Core.csproj" />
+  </ItemGroup>
+</Project>

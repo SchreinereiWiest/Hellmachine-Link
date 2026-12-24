@@ -1,0 +1,33 @@
+# .NET build and test output
+**/[Bb]in/
+**/[Oo]bj/
+**/TestResults/
+/artifacts/
+/publish/
+*.binlog
+*.trx
+*.nupkg
+*.snupkg
+
+# Local editor and user settings
+.vs/
+.idea/
+*.user
+*.rsuser
+*.suo
+.vscode/*
+!.vscode/extensions.json
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local settings and logs
+.env
+.env.*
+!.env.example
+*.local.json
+*.log
+*.pfx
+*.p12

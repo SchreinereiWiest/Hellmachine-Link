@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Hellmachine.Link.Core/Hellmachine.Link.Core.csproj" />
+    <ProjectReference Include="../Hellmachine.Link.Integrations/Hellmachine.Link.Integrations.csproj" />
+    <ProjectReference Include="../Hellmachine.Link.Windows/Hellmachine.Link.Windows.csproj" />
+  </ItemGroup>
+</Project>
