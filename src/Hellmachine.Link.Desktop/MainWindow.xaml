@@ -3,16 +3,31 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Hellmachine Link"
         xml:lang="de-DE"
-        MinWidth="360"
-        SizeToContent="WidthAndHeight"
+        Width="480"
+        MinWidth="420"
+        SizeToContent="Height"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="24">
-        <TextBlock Text="Lokaler Entwicklungsmodus"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   Margin="0,0,0,16" />
-        <TextBlock Text="{Binding WindowsSession, Mode=OneTime, StringFormat='Windows-Sitzung: {0}'}" />
-        <TextBlock Text="{Binding Network, Mode=OneTime, StringFormat='Netzwerk: {0}'}"
-                   Margin="0,4,0,0" />
+        <TextBlock Text="{Binding Connection}" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding WindowsSession, StringFormat='Windows-Sitzung: {0}'}" Margin="0,14,0,0" />
+        <TextBlock Text="{Binding Network, StringFormat='Netzwerk: {0}'}" Margin="0,4,0,0" />
+
+        <Separator Margin="0,18,0,12" />
+        <CheckBox Content="Desktop bei Windows-Anmeldung starten"
+                  IsEnabled="{Binding CanChangeAutostart}"
+                  IsChecked="{Binding StartWithWindows, Mode=OneWay}"
+                  Click="SaveAutostart" />
+        <TextBlock Text="{Binding UserSettingsInfo}" TextWrapping="Wrap" Margin="0,4,0,12" />
+
+        <CheckBox Content="Neue Compute-Jobs zulassen"
+                  IsEnabled="{Binding CanChangeMachineSettings}"
+                  IsChecked="{Binding AllowNewJobs, Mode=OneWay}"
+                  Click="SaveMachinePolicy" />
+        <TextBlock Text="{Binding MachineSettingsInfo}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Aktualisieren" Padding="12,4" Click="Refresh" />
+            <Button Content="Ausblenden" Padding="12,4" Margin="8,0,0,0" Click="HideToTray" />
+        </StackPanel>
     </StackPanel>
 </Window>

@@ -32,6 +32,17 @@
           "Microsoft.Extensions.Options": "10.0.16"
         }
       },
+      "Microsoft.Extensions.Hosting.WindowsServices": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "R9p+JGIbFyalZe1UPtDk6T+cT0r7KIvnBsMi94xZNrIr0nj6txlKyr52aCL2zXBxHkskxhH4q4p9Hg7IUQSV5w==",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "10.0.16",
+          "Microsoft.Extensions.Logging.EventLog": "10.0.16",
+          "System.ServiceProcess.ServiceController": "10.0.16"
+        }
+      },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -287,6 +298,19 @@
         "resolved": "10.0.16",
         "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
       },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      },
+      "System.ServiceProcess.ServiceController": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "EWa8OLhEQfLMfAfPlGvZZeahZCmNB4FMbXf75gpsZO1QX9w3V2v0sNujKkFB4Kh20qmhGCU0OeY4Vt4BqeMcMA==",
+        "dependencies": {
+          "System.Diagnostics.EventLog": "10.0.16"
+        }
+      },
       "hellmachine.link.core": {
         "type": "Project"
       },
@@ -299,7 +323,8 @@
       "hellmachine.link.windows": {
         "type": "Project",
         "dependencies": {
-          "Hellmachine.Link.Core": "[1.0.0, )"
+          "Hellmachine.Link.Core": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
         }
       }
     }

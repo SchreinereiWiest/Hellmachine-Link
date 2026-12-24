@@ -1,19 +1,35 @@
 # Hellmachine Link
 
-Hellmachine Link ist die lokale Windows-11-Anwendung für die Desktop-Erweiterung und den On-Demand-Compute-Agenten der Hellmachine. In M0.1 lassen sich ein minimales WPF-Fenster und ein Konsolen-Worker unabhängig voneinander starten. Beide verwenden simulierte Adapter für Windows-Sitzung und Netzwerk. Für die lokale Entwicklung genügen das .NET-SDK und die NuGet-Pakete. [M0.1](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/2) · [Roadmap](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/1)
+Hellmachine Link ist die lokale Windows-11-Anwendung für die Desktop-Erweiterung und den On-Demand-Compute-Agenten der Hellmachine. Der Windows-Desktop zeigt den Status des eigenständigen Agenten und bearbeitet lokale Einstellungen. Der Agent läuft als Windows-Dienst oder als Konsolenprozess für die Entwicklung. Für die lokale Entwicklung genügen das .NET-SDK und die NuGet-Pakete. [Roadmap](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/1)
+
+## Testinstallation auf der Hellmachine
+
+Für einen Windows-11-x64-Testbuild mit PowerShell 7 auf Linux oder Windows aus dem Projektordner ausführen.
+
+```sh
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.3.0
+```
+
+Das ZIP und seine SHA-256-Prüfsumme liegen in `artifacts/`. Auf der Hellmachine das ZIP entpacken und im entpackten Ordner in erhöhter **Windows PowerShell** starten.
+
+```powershell
+.\Setup.ps1 -Action Install
+```
+
+Anschließend **Hellmachine Link** über das Startmenü öffnen. Für den nächsten Testbuild eine neue Versionsnummer angeben, den Desktop im Tray beenden und `-Action Update` aus dem neuen Paket verwenden. Die [Installationsanleitung](setup/INSTALL.md) enthält den Ablauf für Update, Reparatur, Deinstallation und Windows-Abnahme. [M0.3](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/4)
 
 ## Projektstruktur
 
 | Projekt | Aufgabe und Projektreferenzen |
 | --- | --- |
-| `Core` | Plattformneutrale Verträge, Modelle und gemeinsame Logik. Der Statusleser führt die beiden Probe-Ergebnisse zusammen. Core hat keine Projekt- oder Paketabhängigkeiten. |
-| `Windows` | Platz für Win32-Adapter. Der aktuelle Sitzungsadapter läuft als Simulation auch unter Linux und referenziert Core. |
+| `Core` | Plattformneutrale Verträge, JSON-Einstellungen, IPC-Protokoll und strukturierte Diagnostik. |
+| `Windows` | Windows-Pipe-ACLs, DPAPI-Speicher und Platz für Win32-Adapter. Der aktuelle Sitzungsadapter läuft als Simulation auch unter Linux. |
 | `Integrations` | Adapter für externe Anbindungen. Der aktuelle Netzwerkadapter simuliert lokal und referenziert Core. |
-| `Desktop` | WPF/XAML mit ViewModel unter `net10.0-windows`. Verdrahtet die Adapter beim Start und zeigt den simulierten Status. Referenziert Core, Windows und Integrations. |
+| `Desktop` | WPF/XAML mit ViewModel unter `net10.0-windows`. Zeigt den Agentenstatus und verwaltet Benutzereinstellungen. Referenziert Core und Windows. |
 | `Agent` | Plattformneutraler .NET-Worker mit Generic Host und Dependency Injection. Referenziert Core, Windows und Integrations. |
 | `Tests` | Plattformneutrale xUnit-Tests für die Statusaggregation, simulierte Ergebnisse und Abbruch. Referenziert Core, Windows und Integrations. |
 
-Desktop und Agent teilen sich die Verträge und bleiben als Prozesse unabhängig. Die Adapter nehmen einen `CancellationToken` entgegen und liefern ihren Status über asynchrone Schnittstellen. Im Entwicklungsmodus bleiben Windows-Sitzung und Netzwerk auf `Unknown`. Die Simulation führt keine Win32- oder Netzwerkabfragen aus.
+Desktop und Agent teilen sich die Verträge und bleiben als Prozesse unabhängig. Die Adapter nehmen einen `CancellationToken` entgegen und liefern ihren Status über asynchrone Schnittstellen. Die Sensoren und Netzwerkabfragen sind simuliert. Windows-Sitzung, Netzwerk und Telemetrie zeigen deshalb auch beim installierten Dienst `Unknown`.
 
 ## VS Code
 
@@ -44,26 +60,29 @@ dotnet test tests/Hellmachine.Link.Tests/Hellmachine.Link.Tests.csproj --no-rest
 
 ## Lokaler Start
 
-Der Agent läuft unter Linux und Windows im Vordergrund. Er meldet beim Start `Unknown` für Windows-Sitzung und Netzwerk. `Strg+C` beendet den Worker.
+Der Agent läuft unter Linux und Windows im Vordergrund. `Strg+C` beendet den Worker. `--health` fragt die laufende Simulation ab und `--version` gibt die Version des aufgerufenen Agenten aus.
 
 ```sh
 dotnet run --project src/Hellmachine.Link.Agent --launch-profile "Agent (Konsole)"
 ```
 
-Den Desktop in einer interaktiven Windows-11-Sitzung starten.
+Den Desktop in einer interaktiven Windows-11-Sitzung starten. Der Desktop verbindet sich mit der Simulation desselben Windows-Kontos. Ohne Agent zeigt er den Verbindungszustand und versucht es regelmäßig erneut.
 
 ```powershell
 dotnet run --project src/Hellmachine.Link.Desktop --launch-profile "Desktop (Windows)"
 ```
 
-## Abnahme M0.1
+## Konfiguration und lokale IPC
 
-Unter Linux mit SDK `10.0.405` geprüft. Der Restore mit Lock-Dateien und der Solution-Build inklusive WPF-Ziel waren erfolgreich. Der Build meldete 0 Warnungen und 0 Fehler. Alle 4 Tests bestanden. Der Agent startete über sein Konsolenprofil und beendete sich mit `Strg+C` regulär.
+- Der installierte Agent speichert `machine.json` unter `%ProgramData%\Hellmachine Link\Agent`. Der Desktop speichert `user.json` unter `%LocalAppData%\Hellmachine Link\Desktop`. Der Konsolenmodus verwendet einen getrennten benutzerspezifischen Ordner `Hellmachine Link/Development`.
+- Fehlende Dateien ergeben typisierte Standardwerte. Schema 0 wird beim Lesen migriert und beim nächsten erfolgreichen Speichern als Schema 1 geschrieben. Beschädigte, unlesbare oder neuere Dateien bleiben erhalten und führen zu sicheren Standardwerten. Zur Wiederherstellung den betroffenen Prozess beenden, die Datei sichern und die korrigierte Datei einsetzen. Beispiele und JSON-Schemas liegen unter [examples](examples).
+- Die installierte Pipe beschränkt den Zugriff auf lokale interaktive Konten, erhöhte Administratoren und SYSTEM. Der Client prüft den Besitzer des Endpunkts. Änderungen an der Maschinenrichtlinie erfordern einen erhöhten Administrator-Token oder SYSTEM. Die Entwicklungspipe verwendet das lokale Benutzerkonto. Der Protokollumfang beschränkt sich auf Status samt Einstellungen und eine validierte Änderung der Maschinenrichtlinie.
+- Ein Request hat ein Größenlimit von 16 KiB, der Dienst begrenzt seine Bearbeitung auf zwei Sekunden. Der Desktop eröffnet für weitere Abfragen eine neue Verbindung. Einen fehlgeschlagenen Schreibversuch sendet er nicht automatisch erneut.
+- Der Dienst speichert geschützte Zugangsdaten bei Bedarf als DPAPI-Ciphertext unter seinem virtuellen Konto. Die Foundation bietet dafür einen Dienstadapter. Eingabe und Verwendung realer Zugangsdaten gehören zu den Integrationen der späteren Meilensteine.
+- Dateilogs verwenden JSON-Zeilen und rollieren bei 1 MiB mit zwei Archiven. Der Dienst schreibt ausgewählte feste Ereigniscodes auch ins Windows-Anwendungsprotokoll. Zugangsdaten, IPC-Nutzdaten und Ausnahmetexte gelangen über diese Logger-Schnittstelle nicht in die Logs. [M0.2](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/3)
 
-Die manuelle Windows-Abnahme ist offen.
+## Prüfstand
 
-- Desktop bei gestopptem Agenten starten. Das Fenster zeigt `Lokaler Entwicklungsmodus` sowie `Unbekannt` für Windows-Sitzung und Netzwerk. Das Fenster wieder schließen.
-- Agent in einer separaten Konsole starten. Desktop öffnen und schließen. Der Agent soll weiterlaufen und sich anschließend mit `Strg+C` beenden lassen.
-- Beide Profile in VS Code mit einem Haltepunkt im Einstieg der jeweiligen Anwendung starten.
+Unter Linux mit SDK `10.0.405` bestanden der Restore mit Lock-Dateien, der Solution-Build einschließlich WPF-Ziel ohne Warnungen und die 24 automatisierten Tests. Im Konsolenmodus wurden Start und Stopp, Healthcheck, das Verwerfen einer älteren IPC-Version und das Laden der geänderten Maschinenrichtlinie nach einem Neustart geprüft. Das Windows-x64-Paket wurde unter Linux erstellt.
 
-Prüfungen mit Windows-Hardware stehen aus. Die Adapter in M0.1 liefern simulierte Statuswerte.
+Die Abnahme von Windows-Dienst, IPC-ACL, DPAPI, WPF und Installationsablauf erfolgt auf der Hellmachine. Die [Prüfschritte](setup/INSTALL.md#prüfung-auf-der-hellmachine) enthalten auch den Wechsel zwischen Testversionen.

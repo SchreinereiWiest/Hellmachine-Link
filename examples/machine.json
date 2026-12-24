@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "computePolicy": {
+    "allowNewJobs": false
+  }
+}

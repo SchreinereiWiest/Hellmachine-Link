@@ -3,11 +3,15 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Hellmachine.Link.Core/Hellmachine.Link.Core.csproj" />
-    <ProjectReference Include="../Hellmachine.Link.Integrations/Hellmachine.Link.Integrations.csproj" />
     <ProjectReference Include="../Hellmachine.Link.Windows/Hellmachine.Link.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 </Project>

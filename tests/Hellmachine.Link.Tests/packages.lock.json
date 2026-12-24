@@ -47,6 +47,11 @@
           "Microsoft.TestPlatform.ObjectModel": "18.13.0"
         }
       },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      },
       "xunit.abstractions": {
         "type": "Transitive",
         "resolved": "2.0.3",
@@ -99,7 +104,8 @@
       "hellmachine.link.windows": {
         "type": "Project",
         "dependencies": {
-          "Hellmachine.Link.Core": "[1.0.0, )"
+          "Hellmachine.Link.Core": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
         }
       }
     }

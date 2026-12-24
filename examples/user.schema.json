@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hellmachine Link user settings v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "startWithWindows", "refreshSeconds"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "startWithWindows": { "type": "boolean" },
+    "refreshSeconds": { "type": "integer", "minimum": 2, "maximum": 60 }
+  }
+}

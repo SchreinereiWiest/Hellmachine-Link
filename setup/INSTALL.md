@@ -1,0 +1,61 @@
+# Hellmachine Link auf Windows testen
+
+Das Paket enthält den WPF-Desktop, den Windows-Agenten und die .NET-Laufzeit. Für die Hellmachine das Paket `win-x64` verwenden. Der Desktop arbeitet in der angemeldeten Sitzung, der Agent läuft als eigener Windows-Dienst.
+
+## Paket erstellen und übertragen
+
+Mit .NET-SDK gemäß `global.json` und PowerShell 7 auf Linux oder Windows aus dem Projektordner bauen.
+
+```sh
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.3.0
+```
+
+Der Build erzeugt `artifacts/Hellmachine-Link-0.3.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
+
+## Installation und regelmäßige Updates
+
+Das ZIP in einen separaten Ordner entpacken. Eine 64-Bit-**Windows PowerShell** (`powershell.exe`) als Administrator öffnen und in den entpackten Ordner wechseln.
+
+| Vorgang | Befehl |
+| --- | --- |
+| Erstinstallation | ` .\Setup.ps1 -Action Install ` |
+| Aktualisierung aus einem neueren entpackten Paket | ` .\Setup.ps1 -Action Update ` |
+| Paketinhalt und Registrierung neu herstellen | ` .\Setup.ps1 -Action Repair ` |
+| Windows-Integration und Programmdateien entfernen | ` .\Setup.ps1 -Action Uninstall ` |
+
+Vor Update, Reparatur und Deinstallation den installierten Desktop in jeder Sitzung über das Tray-Menü **Beenden** schließen. Setup stoppt den Agenten, tauscht die Dateien unter `%ProgramFiles%\Hellmachine Link` aus und prüft Version und Start des neuen Dienstes über die lokale Pipe. Schlägt das Update fehl, versucht Setup, die vorherigen Dateien wiederherzustellen und den vorher laufenden Dienst zu starten. Nach einer Stromunterbrechung kann `Repair` aus einem vollständigen Paket den Sollzustand wiederherstellen. Für den Wechsel auf eine frühere Testversion `Repair` aus deren Paket verwenden. Neuere Konfigurationsschemas bleiben dabei erhalten und lösen bei älteren Builds sichere Standardwerte aus.
+
+Uninstall kann auch über die mitinstallierte `%ProgramFiles%\Hellmachine Link\Current\Setup.ps1` aus einem Arbeitsordner außerhalb des Produktordners gestartet werden. Das Setup entfernt den Dienst und die beiden Verknüpfungen. Einstellungen, DPAPI-Dateien und Logs in ProgramData beziehungsweise LocalAppData bleiben für die nächste Testinstallation erhalten.
+
+## Berechtigungen und Startverhalten
+
+- Setup braucht erhöhte Rechte für Programmdateien, die ACLs für den Datenordner, Dienstkonto und Wiederanlaufregeln, Windows-Ereignisquelle sowie die gemeinsamen Verknüpfungen im Startmenü und Autostart.
+- `HellmachineLinkAgent` läuft automatisch unter dem virtuellen Konto `NT SERVICE\HellmachineLinkAgent`. Bei einem Dienstfehler startet Windows den Dienst mit dem hinterlegten Recovery-Plan neu. Beim regulären Stopp bricht der Agent die wartende Pipe-Operation kontrolliert ab.
+- Die Startmenü-Verknüpfung öffnet den Desktop mit normalen Benutzerrechten. Pro interaktiver Windows-Sitzung läuft eine Instanz. Über das Tray-Menü lässt sich das Fenster öffnen oder die Anwendung beenden.
+- Die gemeinsame Autostart-Verknüpfung beginnt bei Anmeldung mit der Prüfung der lokalen Benutzereinstellung. Bei ausgeschaltetem Autostart beendet sich der Desktop vor dem Öffnen von Fenster und Tray. Damit gilt die Auswahl pro Nutzer und die Deinstallation kann den Einstiegspunkt zentral entfernen.
+- Ein normal gestarteter Desktop kann Status und Maschinenrichtlinie lesen sowie den eigenen Autostart ändern. Wer die maschinenweite Richtlinie bewusst ändern will, öffnet den Desktop aus erhöhter Windows-PowerShell und beendet vorher die normale Instanz.
+
+## Version, Zustand und Logs
+
+```powershell
+$agent = "$env:ProgramFiles\Hellmachine Link\Current\Agent\Hellmachine.Link.Agent.exe"
+& $agent --version
+& $agent --health --installed
+Get-Service HellmachineLinkAgent
+```
+
+Der Healthcheck liefert die laufende Version, `WindowsService` und den Zustand der JSON-Konfiguration. Der Agent speichert `machine.json`, `Credentials\` und `Logs\agent.jsonl` unter `%ProgramData%\Hellmachine Link\Agent`. Der Desktop speichert `user.json` und seine Sitzungslogs unter `%LocalAppData%\Hellmachine Link\Desktop`. Das Windows-Anwendungsprotokoll verwendet die Ereignisquelle `Hellmachine.Link.Agent`. [Windows-Dienste mit .NET](https://learn.microsoft.com/dotnet/core/extensions/windows-service)
+
+## Prüfung auf der Hellmachine
+
+Der Windows-Laufzeittest ist ausstehend. Die nachfolgenden Prüfungen sind für die regelmäßigen Testinstallationen vorgesehen.
+
+1. Paket A installieren. Nach einem Neustart in der Ereignisanzeige prüfen, dass der Agent vor dem Start des Desktops gestartet ist. Dienstkonto, Starttyp und Recovery mit `sc.exe qc HellmachineLinkAgent` und `sc.exe qfailure HellmachineLinkAgent` prüfen.
+2. Als Standardnutzer den Desktop öffnen. Agentversion und Status sind sichtbar, die Maschinenrichtlinie ist schreibgeschützt. Den Desktop zweimal starten und prüfen, dass in der Sitzung eine Instanz läuft. Fenster ausblenden, aus dem Tray wieder öffnen und beenden.
+3. Den Autostart einschalten, ab- und anmelden und den Desktopstart prüfen. Danach den Autostart ausschalten und den Ablauf wiederholen. Den Agenten über die Dienstverwaltung stoppen und starten. Das offene Fenster soll sich nach dem Neustart des Agenten erneut verbinden.
+4. Eine erhöhte Desktop-Instanz öffnen, die Maschinenrichtlinie ändern und den Agenten neu starten. Die Einstellung muss wieder geladen werden. Die geschriebene Richtlinie ist ein Konfigurationswert für die spätere Job-Annahme.
+5. Mit Testdaten ein ungültiges oder neueres `machine.json` im gestoppten Dienst hinterlegen. Nach dem Start muss der Desktop den Konfigurationsfehler anzeigen. Die ursprüngliche Datei muss vollständig erhalten bleiben. Die vorhandene Konfiguration anschließend wiederherstellen.
+6. Paket B mit `Update` installieren. Neue Version, unveränderte Einstellungen, Startmenü, Dienst und Autostart prüfen. `Repair` mit Paket B wiederholen. Ein Rückwechsel mit `Repair` aus Paket A muss dessen Version wieder starten.
+7. `Uninstall` ausführen und neu anmelden. Der normale Windows-Desktop startet. Dienst, Startmenü- und Autostart-Verknüpfung sind entfernt. Maschinen- und Benutzerdateien bleiben erhalten.
+
+Die IPC- und DPAPI-Tests unter dem installierten Windows-Dienstkonto sowie Hardwareprüfungen stehen aus. Windows-Sitzung, Netzwerk und Telemetrie verwenden in dieser Foundation simulierte Werte.
