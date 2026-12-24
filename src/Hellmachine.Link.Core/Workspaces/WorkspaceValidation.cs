@@ -42,7 +42,9 @@ public static class WorkspaceValidation
         app.Target.Length <= 1024 && !app.Target.Any(char.IsControl) &&
         app.Arguments.Count <= 24 && app.Arguments.All(arg => arg is not null && arg.Length <= 512 && !arg.Contains('\0')) &&
         (app.Placement is null || (app.Placement.MonitorId.Length <= 64 && app.Placement.LeftPercent is >= 0 and <= 99 &&
-            app.Placement.WidthPercent is >= 1 and <= 100 && app.Placement.LeftPercent + app.Placement.WidthPercent <= 100));
+            app.Placement.WidthPercent is >= 1 and <= 100 && app.Placement.LeftPercent + app.Placement.WidthPercent <= 100 &&
+            app.Placement.TopPercent is >= 0 and <= 99 && app.Placement.HeightPercent is >= 1 and <= 100 &&
+            app.Placement.TopPercent + app.Placement.HeightPercent <= 100));
 
     private static bool ValidName(string name) =>
         name.Length is >= 1 and <= 64 && !string.IsNullOrWhiteSpace(name) && !name.Any(char.IsControl);

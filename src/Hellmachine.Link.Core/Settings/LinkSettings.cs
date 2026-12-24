@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Hellmachine.Link.Core.Contracts;
+using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Workspaces;
 
 namespace Hellmachine.Link.Core.Settings;
@@ -19,7 +20,19 @@ public static class LinkSettings
             json => UserSettings.Defaults with { StartWithWindows = json.Deserialize<UserV0>(LinkJson.Options)!.StartWithWindows });
 
     public static bool IsValid(MachineSettings settings) =>
-        settings.SchemaVersion == SettingsSchema.Current && settings.ComputePolicy is not null;
+        settings.SchemaVersion == SettingsSchema.Current && settings.ComputePolicy is not null &&
+        (settings.Monitoring is null || IsValid(settings.Monitoring));
+
+    public static bool IsValid(MonitoringOptions options) =>
+        options.IntervalSeconds is >= 5 and <= 120 &&
+        AdapterIdIsValid(options.ManagementAdapterId) && AdapterIdIsValid(options.ServerAdapterId) &&
+        (options.ManagementAdapterId.Length == 0 || !options.ManagementAdapterId.Equals(
+            options.ServerAdapterId, StringComparison.OrdinalIgnoreCase)) &&
+        (options.Targets is null || options.Targets.Count <= 6 && options.Targets.All(NetworkTarget.IsValid) &&
+            options.Targets.Select(target => target.Id).Distinct(StringComparer.Ordinal).Count() == options.Targets.Count);
+
+    private static bool AdapterIdIsValid(string id) =>
+        id.Length <= 100 && !id.Any(char.IsControl);
 
     public static bool IsValid(UserSettings settings) =>
         settings.SchemaVersion == SettingsSchema.Current && settings.RefreshSeconds is >= 2 and <= 60;

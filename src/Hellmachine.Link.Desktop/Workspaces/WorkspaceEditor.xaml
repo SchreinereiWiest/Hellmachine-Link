@@ -76,6 +76,8 @@
                             <StackPanel><TextBlock Text="Layoutmonitor" /><TextBox Width="140" Text="{Binding LayoutMonitor, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Layoutmonitor" /></StackPanel>
                             <StackPanel><TextBlock Text="Links in %" /><TextBox Width="80" Text="{Binding Left, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Linker Rand" /></StackPanel>
                             <StackPanel><TextBlock Text="Breite in %" /><TextBox Width="80" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Layoutbreite" /></StackPanel>
+                            <StackPanel><TextBlock Text="Oben in %" /><TextBox Width="80" Text="{Binding Top, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Oberer Rand" /></StackPanel>
+                            <StackPanel><TextBlock Text="Höhe in %" /><TextBox Width="80" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Layouthöhe" /></StackPanel>
                         </WrapPanel>
                     </StackPanel>
                 </StackPanel>

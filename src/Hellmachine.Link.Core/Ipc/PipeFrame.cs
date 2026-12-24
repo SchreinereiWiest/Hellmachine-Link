@@ -6,7 +6,7 @@ namespace Hellmachine.Link.Core.Ipc;
 
 public static class PipeFrame
 {
-    public const int MaxPayloadBytes = 16 * 1024;
+    public const int MaxPayloadBytes = 32 * 1024;
 
     public static async Task<JsonDocument> ReadAsync(Stream stream, CancellationToken cancellationToken)
     {

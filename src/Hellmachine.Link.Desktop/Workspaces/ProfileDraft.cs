@@ -69,8 +69,11 @@ internal sealed class AppDraft(AppDefinition app) : NamedDraft(app.Id, app.Name,
     public string LayoutMonitor { get; set; } = app.Placement?.MonitorId ?? "";
     public string Left { get; set; } = (app.Placement?.LeftPercent ?? 0).ToString(CultureInfo.InvariantCulture);
     public string Width { get; set; } = (app.Placement?.WidthPercent ?? 100).ToString(CultureInfo.InvariantCulture);
+    public string Top { get; set; } = (app.Placement?.TopPercent ?? 0).ToString(CultureInfo.InvariantCulture);
+    public string Height { get; set; } = (app.Placement?.HeightPercent ?? 100).ToString(CultureInfo.InvariantCulture);
 
     public AppDefinition Build() => new(Id, Name.Trim(), Icon.Trim(), Kind, Target.Trim(),
         Arguments.Length == 0 ? [] : Arguments.ReplaceLineEndings("\n").Split('\n'),
-        Pinned, HasPlacement ? new(LayoutMonitor.Trim(), ProfileDraft.Parse(Left), ProfileDraft.Parse(Width)) : null);
+        Pinned, HasPlacement ? new(LayoutMonitor.Trim(), ProfileDraft.Parse(Left), ProfileDraft.Parse(Width),
+            ProfileDraft.Parse(Top), ProfileDraft.Parse(Height)) : null);
 }

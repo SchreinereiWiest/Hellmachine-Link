@@ -23,6 +23,7 @@ public partial class FloatingDock : Window
     private nint handle;
     private bool inspecting;
     private bool launching;
+    private bool layoutMenuOpen;
     private bool shuttingDown;
 
     internal FloatingDock(MainWindow dashboard, WorkspaceManager manager, CancellationToken cancellationToken)
@@ -117,7 +118,7 @@ public partial class FloatingDock : Window
         var middle = Math.Abs(pointer.X - (area.Left + area.Width / 2));
         var edge = monitor.Bounds.Contains(pointer) && middle <= Math.Max(40, area.Width / 4) &&
             (pointer.Y >= monitor.Bounds.Bottom - 4 || Math.Abs(pointer.Y - area.Bottom) <= 4);
-        var engaged = IsVisible && (positioned.Contains(pointer) || IsKeyboardFocusWithin || edge);
+        var engaged = IsVisible && (positioned.Contains(pointer) || IsKeyboardFocusWithin || edge || layoutMenuOpen);
         if (engaged) { idle.Restart(); }
 
         switch (DockVisibility.Evaluate(profile.Dock, IsVisible, edge, engaged, idle.Elapsed))
@@ -181,7 +182,16 @@ public partial class FloatingDock : Window
         positioned = bounds;
     }
 
-    private async void ActivateTile(object sender, RoutedEventArgs e)
+    private async void ActivateTile(object sender, RoutedEventArgs e) =>
+        await OpenTileAsync(sender, arrange: false);
+
+    private async void ArrangeTile(object sender, RoutedEventArgs e) =>
+        await OpenTileAsync(sender, arrange: true);
+
+    private void LayoutMenuOpened(object sender, RoutedEventArgs e) => layoutMenuOpen = true;
+    private void LayoutMenuClosed(object sender, RoutedEventArgs e) => layoutMenuOpen = false;
+
+    private async Task OpenTileAsync(object sender, bool arrange)
     {
         if (launching || sender is not FrameworkElement { DataContext: DockTile tile } || !tiles.Contains(tile)) { return; }
         switch (tile.App.Kind)
@@ -194,11 +204,22 @@ public partial class FloatingDock : Window
         launching = true;
         try
         {
-            var result = await Task.Run(() => AppLauncher.Open(tile.App), cancellationToken);
+            var monitorId = manager.Active.MonitorId;
+            var openedTiles = tiles;
+            (LaunchResult result, PlacementResult? layout) = arrange && tile.App.Placement is { } rule
+                ? await Task.Run(() => AppLauncher.OpenAndArrangeAsync(tile.App, rule, WorkArea, cancellationToken), cancellationToken)
+                : (await Task.Run(() => AppLauncher.Open(tile.App), cancellationToken), null);
             if (!tiles.Contains(tile)) { return; }
             ShowMessage(result switch
             {
-                LaunchResult.Started or LaunchResult.Focused => "",
+                LaunchResult.Started or LaunchResult.Focused => layout switch
+                {
+                    PlacementResult.NoWindow => "Kein passendes Fenster im Vordergrund gefunden.",
+                    PlacementResult.Maximized => "Das Fenster ist maximiert. Zum Anordnen zuerst wiederherstellen.",
+                    PlacementResult.TooSmall => "Der Layoutbereich ist kleiner als die Mindestgröße des Fensters.",
+                    PlacementResult.Unavailable => "Das Fenster konnte sicher nicht angeordnet werden.",
+                    _ => "",
+                },
                 LaunchResult.FocusDenied => "Windows hat den Fokuswechsel abgelehnt.",
                 LaunchResult.NoMainWindow => "Die App läuft bereits. Es ist kein geeignetes Fenster zum Fokussieren sichtbar.",
                 LaunchResult.ConfigureTarget => WorkspaceValidation.TargetError(tile.App) ?? "App-Ziel im Profil konfigurieren.",
@@ -207,6 +228,18 @@ public partial class FloatingDock : Window
                 _ => "Die App konnte nicht geöffnet werden.",
             });
             sinceInspection.Restart();
+
+            WindowBounds? WorkArea(string requested)
+            {
+                if (!ReferenceEquals(openedTiles, Volatile.Read(ref tiles))) { return null; }
+                var screens = Forms.Screen.AllScreens;
+                var screen = screens.FirstOrDefault(item => item.DeviceName.Equals(requested, StringComparison.OrdinalIgnoreCase))
+                    ?? screens.FirstOrDefault(item => item.DeviceName.Equals(monitorId, StringComparison.OrdinalIgnoreCase))
+                    ?? Forms.Screen.PrimaryScreen;
+                var area = screen?.WorkingArea;
+                return area is { Width: > 0, Height: > 0 } bounds
+                    ? new(bounds.X, bounds.Y, bounds.Width, bounds.Height) : null;
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         finally { launching = false; }

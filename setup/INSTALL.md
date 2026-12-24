@@ -7,10 +7,10 @@ Das Paket enthält den WPF-Desktop, den Windows-Agenten und die .NET-Laufzeit. F
 Mit .NET-SDK gemäß `global.json` und PowerShell 7 auf Linux oder Windows aus dem Projektordner bauen.
 
 ```sh
-pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.4.0
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.5.0
 ```
 
-Der Build erzeugt `artifacts/Hellmachine-Link-0.4.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
+Der Build erzeugt `artifacts/Hellmachine-Link-0.5.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
 
 ## Installation und regelmäßige Updates
 
@@ -65,4 +65,25 @@ M1.1 bis M1.3 im normalen Benutzerkontext prüfen.
 3. Lokale EXE, LNK auf dieselbe EXE, registrierte Paket-App-ID und HTTPS-Testziel konfigurieren. Per Klick starten, Fenster minimieren, erneut aus dem Dock fokussieren und mehrere Fenster öffnen. Fehlenden Pfad, gesperrten Fokus und eine App mit eigenem Dialog prüfen. URLs öffnen im Standardbrowser, laufende Tabs werden nicht ermittelt.
 4. Cursor vom Dock wegbewegen und den konfigurierten Timeout prüfen. Den unteren Rand berühren und prüfen, dass das aktive Fenster seinen Fokus behält. Dock per Tray öffnen, in Gaming dauerhaft ausblenden und Link und Explorer neu starten. Das Dock bleibt beim Rand verborgen, bis es über Topbar oder Tray ausdrücklich geöffnet wird. Windows-Taskleiste, Explorer und andere Workspace-Apps auf unverändertes Verhalten prüfen.
 
-Windows-Laufzeittests für IPC-ACLs, DPAPI, Appbar, mehrere Monitore, DPI und native App-Aktivierung stehen aus. Windows-Sitzung, Netzwerk und Telemetrie verwenden weiterhin simulierte Werte.
+M1.4 und M2.1 bis M2.3 auf der Hellmachine prüfen.
+
+1. Im CAD-Profil den lokalen EXE-Pfad für Palette CAD und den Ultrawide-Monitor wählen. Explorer und Palette CAD einzeln über das Dock-Kontextmenü **Öffnen und anordnen** aufrufen. Links und rechts müssen die sichtbaren Fensterrahmen 25 und 75 Prozent der jeweiligen Work Area einnehmen. Bereits offene Fenster, mehrere gleichartige Fenster und einen aktiven Dialog prüfen. Fenster danach manuell verschieben, den Workspace wechseln und prüfen, dass die Position erhalten bleibt.
+2. Das CAD-Layout mit gemischter DPI, Taskleiste und reservierter Topbar wiederholen. Einen Monitor trennen und den Fallback prüfen. Ein maximiertes Fenster und ein Fenster mit zu großer Mindestgröße müssen an ihrer Stelle bleiben. Bei aktivem FancyZones ein Fenster anschließend manuell neu zuordnen.
+3. CPU, RAM und Laufwerkswerte gegen Task-Manager und Explorer vergleichen. Den gemeldeten Takt und die NVIDIA-Werte mit Task-Manager und `nvidia-smi` vergleichen. RTX 5080, mehrere oder fehlende GPUs und die Anzeige fehlender Werte prüfen. Die CPU-Temperatur bleibt mangels zugeordneter Windows-Quelle unbekannt. Power zeigt Uptime und verfügbare Stromversorgungsdaten. [Windows-Performance-Counter](https://learn.microsoft.com/windows/win32/perfctrs/about-performance-counters) · [NVIDIA-CLI](https://docs.nvidia.com/deploy/nvidia-smi/)
+4. Im erhöhten Desktop Management- und Serveradapter getrennt zuordnen und Beispielziele aus der eigenen Umgebung eintragen. Im normalen Desktop Linkrate, Traffic, Adressen und Fehlerzähler prüfen. Einen vorhandenen Adapter trennen oder die Auswahl wechseln. Die erste Stichprobe und der Datenverkehr nach einem Zähler-Reset werden als unbekannt angezeigt. Für eine SMB-Freigabe **SMB als Benutzer prüfen** wählen und beide Ergebnisse samt Zeitpunkten vergleichen. Beide Checks verwenden das Windows-Konto und die reguläre Route ihres Prozesses.
+5. Den Agenten anhalten und prüfen, dass Overview und Topbar die letzten Werte als veraltet zeigen und der Desktop bedienbar bleibt. Agent wieder starten. **Logs** neu laden, nach Zeit, Komponente und Level filtern und JSON exportieren. Die Datei enthält feste Ereigniscodes, Zeit, Level und Komponente. Eingetragene Adressen, Freigaben, Identitäten und GPU-UUIDs gehören nicht zum Export.
+6. Im Leerlauf bei den Standardintervallen den Agent-CPU-Zuwachs und Working Set über 60 Sekunden erfassen. Im Task-Manager zusätzlich `nvidia-smi.exe` während der Stichproben und die Desktop-Last bei offenem und ausgeblendetem Dashboard beobachten. Messwerte und Anzahl der Adapter/GPU im Abnahmeprotokoll festhalten.
+
+```powershell
+$first = Get-Process -Name Hellmachine.Link.Agent
+$startCpu = $first.CPU
+$elapsed = [Diagnostics.Stopwatch]::StartNew()
+Start-Sleep -Seconds 60
+$last = Get-Process -Id $first.Id
+[pscustomobject]@{
+    'CPU % des Systems' = [math]::Round(100 * ($last.CPU - $startCpu) / ($elapsed.Elapsed.TotalSeconds * [Environment]::ProcessorCount), 3)
+    'Working Set MiB' = [math]::Round($last.WorkingSet64 / 1MB, 1)
+}
+```
+
+Windows-Laufzeittests für IPC-ACLs, DPAPI, Appbar, CAD-Layout, mehrere Monitore, DPI und native App-Aktivierung stehen aus. Die Messung des Windows-Overheads, der SMB-Test in beiden Kontokontexten und der Sensorvergleich mit der RTX 5080 sind auf der Hellmachine offen.

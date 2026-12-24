@@ -19,6 +19,15 @@ public sealed class AgentPipeClient(
     public Task<AgentReply> NotifyWorkspaceAsync(WorkspaceChanged change, CancellationToken cancellationToken) =>
         SendAsync(new(AgentProtocol.Version, AgentProtocol.NotifyWorkspace, null, change), cancellationToken);
 
+    public Task<AgentReply> GetMonitoringAsync(CancellationToken cancellationToken) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.GetMonitoring, null), cancellationToken);
+
+    public Task<AgentReply> UpdateMonitoringAsync(MonitoringOptions next, CancellationToken cancellationToken) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.UpdateMonitoring, null, Monitoring: next), cancellationToken);
+
+    public Task<AgentReply> GetDiagnosticsAsync(CancellationToken cancellationToken) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.GetDiagnostics, null), cancellationToken);
+
     private async Task<AgentReply> SendAsync(AgentRequest request, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

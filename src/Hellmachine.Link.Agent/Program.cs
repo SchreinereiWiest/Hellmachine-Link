@@ -5,10 +5,12 @@ using Hellmachine.Link.Agent;
 using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Ipc;
+using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Integrations;
 using Hellmachine.Link.Windows;
 using Hellmachine.Link.Windows.Ipc;
+using Hellmachine.Link.Windows.Monitoring;
 using Hellmachine.Link.Windows.Security;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
@@ -72,6 +74,14 @@ if (OperatingSystem.IsWindows() && installed)
 
 var log = new DiagnosticLog(Path.Combine(data, "Logs", "agent.jsonl"), sink);
 builder.Services.AddSingleton(log);
+builder.Services.AddSingleton(new MonitoringCache(TimeProvider.System));
+if (OperatingSystem.IsWindows() && installed)
+{
+    builder.Services.AddSingleton(new HardwareCollector(new WindowsHardwareSensors(), TimeProvider.System, TimeSpan.FromSeconds(3)));
+    builder.Services.AddSingleton(new NetworkCollector(WindowsNetwork.ReadAsync, TimeProvider.System));
+    builder.Services.AddSingleton(new ResourceChecks(new LocalResourceProbe(), TimeProvider.System, TimeSpan.FromSeconds(2)));
+    builder.Services.AddHostedService<MonitoringWorker>();
+}
 builder.Services.AddSingleton(LinkSettings.Machine(Path.Combine(data, "machine.json")));
 builder.Services.AddSingleton(new LinkPipeEndpoint(installed));
 builder.Services.AddSingleton(new AgentRuntime(version, installed ? AgentMode.WindowsService : AgentMode.Simulation));

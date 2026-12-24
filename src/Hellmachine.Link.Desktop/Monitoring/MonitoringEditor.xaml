@@ -1,0 +1,53 @@
+<Window x:Class="Hellmachine.Link.Desktop.Monitoring.MonitoringEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Hellmachine.Link.Desktop.Monitoring"
+        Title="Monitoring-Einstellungen" Width="790" Height="525" MinWidth="580" MinHeight="395"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource LinkWindow}">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Messintervall des Agenten und Netzwerkrollen" Style="{StaticResource TitleText}" />
+            <WrapPanel>
+                <StackPanel>
+                    <TextBlock Text="Intervall in Sekunden (5–120)" />
+                    <TextBox x:Name="Interval" Width="178" AutomationProperties.Name="Messintervall des Agenten" />
+                </StackPanel>
+                <StackPanel Margin="8,0">
+                    <TextBlock Text="Management" />
+                    <ComboBox x:Name="Management" Width="210" Margin="0,3" DisplayMemberPath="Name" SelectedValuePath="Id"
+                              AutomationProperties.Name="Management-Adapter" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Servernetz" />
+                    <ComboBox x:Name="Server" Width="210" Margin="0,3" DisplayMemberPath="Name" SelectedValuePath="Id"
+                              AutomationProperties.Name="Servernetz-Adapter" />
+                </StackPanel>
+            </WrapPanel>
+            <TextBlock Text="Interne Ressourcen" FontWeight="SemiBold" Margin="0,13,0,4" />
+            <TextBlock Style="{StaticResource SecondaryText}"
+                       Text="TCP mit Host und Port. SMB mit Freigabewurzel im Format \\Host\Freigabe. Bis zu sechs Ziele." Margin="0,0,0,9" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <WrapPanel Margin="0,7">
+                <Button Content="_Ziel hinzufügen" Click="AddTarget" />
+                <Button Content="_Entfernen" Click="RemoveTarget" />
+            </WrapPanel>
+            <TextBlock x:Name="Result" Foreground="#FFC17D" TextWrapping="Wrap" />
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Abbrechen" IsCancel="True" />
+                <Button Content="Speichern" IsDefault="True" Click="Save" />
+            </WrapPanel>
+        </StackPanel>
+        <DataGrid x:Name="Targets" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                  SelectionMode="Single" Foreground="#18212C" RowBackground="#EEF4FA" AlternatingRowBackground="#DEEAF1"
+                  AutomationProperties.Name="Konfigurierte interne Prüfziele">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Binding="{Binding Label}" Width="150" />
+                <DataGridComboBoxColumn Header="Typ" ItemsSource="{x:Static local:MonitoringEditor.ResourceKinds}"
+                                        SelectedItemBinding="{Binding Kind}" Width="74" />
+                <DataGridTextColumn Header="Ziel" Binding="{Binding Address}" Width="*" MinWidth="150" />
+                <DataGridTextColumn Header="TCP-Port" Binding="{Binding Port}" Width="85" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

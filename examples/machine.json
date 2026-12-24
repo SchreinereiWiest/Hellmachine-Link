@@ -2,5 +2,11 @@
   "schemaVersion": 1,
   "computePolicy": {
     "allowNewJobs": false
+  },
+  "monitoring": {
+    "intervalSeconds": 10,
+    "managementAdapterId": "",
+    "serverAdapterId": "",
+    "targets": []
   }
 }

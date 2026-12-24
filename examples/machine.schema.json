@@ -13,6 +13,35 @@
       "properties": {
         "allowNewJobs": { "type": "boolean" }
       }
+    },
+    "monitoring": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["intervalSeconds"],
+      "properties": {
+        "intervalSeconds": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "managementAdapterId": { "type": "string", "maxLength": 100 },
+        "serverAdapterId": { "type": "string", "maxLength": 100 },
+        "targets": {
+          "type": ["array", "null"],
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "kind", "address", "port"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,48}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 48 },
+              "kind": { "enum": ["tcp", "smb"] },
+              "address": { "type": "string", "minLength": 1, "maxLength": 250 },
+              "port": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535 }
+            },
+            "if": { "properties": { "kind": { "const": "tcp" } } },
+            "then": { "properties": { "port": { "type": "integer" } } },
+            "else": { "properties": { "port": { "type": "null" } } }
+          }
+        }
+      }
     }
   }
 }

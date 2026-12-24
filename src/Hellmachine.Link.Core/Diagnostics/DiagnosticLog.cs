@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text;
 
 namespace Hellmachine.Link.Core.Diagnostics;
 
@@ -65,6 +66,62 @@ public sealed class DiagnosticLog
             }
 
             eventSink?.Invoke(eventCode);
+        }
+    }
+
+    public async Task<IReadOnlyList<DiagnosticEntry>> ReadRecentAsync(DiagnosticComponent component, CancellationToken token)
+    {
+        const int TailBytes = 32 * 1024;
+        var buffer = new byte[TailBytes];
+        List<DiagnosticEntry> recent = [];
+        foreach (var file in new[] { path, path + ".1", path + ".2" })
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
+                stream.Position = Math.Max(0, stream.Length - TailBytes);
+                var partialFirstLine = stream.Position != 0;
+                var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, false, token).ConfigureAwait(false);
+                var lines = Encoding.UTF8.GetString(buffer, 0, length).Split('\n');
+                for (var index = lines.Length - 1; index >= (partialFirstLine ? 1 : 0) && recent.Count < 60; index--)
+                {
+                    if (Parse(lines[index], component) is { } entry) { recent.Add(entry); }
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // The file can disappear during rotation.
+            }
+
+            if (recent.Count >= 60) { break; }
+        }
+
+        return recent.OrderByDescending(entry => entry.Utc).ToArray();
+    }
+
+    private static DiagnosticEntry? Parse(string line, DiagnosticComponent component)
+    {
+        if (line.Length is 0 or > 2048) { return null; }
+        try
+        {
+            using var json = JsonDocument.Parse(line);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("code", out var code) ||
+                code.ValueKind != JsonValueKind.String || !Enum.TryParse<DiagnosticEvent>(code.GetString(), out var parsed) ||
+                !Enum.IsDefined(parsed) || code.GetString() != parsed.ToString() ||
+                !root.TryGetProperty("utc", out var utc) || utc.ValueKind != JsonValueKind.String ||
+                !utc.TryGetDateTimeOffset(out var timestamp))
+            {
+                return null;
+            }
+
+            return new(timestamp.ToUniversalTime(), component, parsed);
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 }

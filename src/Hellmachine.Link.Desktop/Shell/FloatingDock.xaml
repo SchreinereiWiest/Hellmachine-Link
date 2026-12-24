@@ -15,6 +15,12 @@
                         <DataTemplate>
                             <Button Width="78" Margin="2,2" Padding="3,3" Click="ActivateTile"
                                     ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToolTip}">
+                                <Button.ContextMenu>
+                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                                                 Opened="LayoutMenuOpened" Closed="LayoutMenuClosed">
+                                        <MenuItem Header="Öffnen und _anordnen" IsEnabled="{Binding CanArrange}" Click="ArrangeTile" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
                                 <StackPanel Width="67">
                                     <Grid>
                                         <TextBlock Text="{Binding Icon}" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" />

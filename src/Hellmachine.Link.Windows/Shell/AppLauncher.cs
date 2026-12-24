@@ -32,8 +32,25 @@ public static class AppLauncher
         return activity;
     }
 
-    public static LaunchResult Open(AppDefinition app)
+    public static LaunchResult Open(AppDefinition app) => Open(app, false, out _);
+
+    public static async Task<(LaunchResult Launch, PlacementResult? Placement)> OpenAndArrangeAsync(
+        AppDefinition app, MonitorRule rule, Func<string, WindowBounds?> workArea, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        var result = Open(app, true, out var foreground);
+        if (result is not (LaunchResult.Focused or LaunchResult.Started) || foreground is null)
+        {
+            return (result, null);
+        }
+
+        var manager = new WindowManager(new WindowsWindowPlacement(foreground, workArea), TimeProvider.System);
+        return (result, await manager.ArrangeAsync(rule, TimeSpan.FromSeconds(5), token).ConfigureAwait(false));
+    }
+
+    private static LaunchResult Open(AppDefinition app, bool arrange, out Func<SessionWindow?>? placement)
+    {
+        placement = null;
         if (WorkspaceValidation.TargetError(app) is not null) { return LaunchResult.ConfigureTarget; }
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
@@ -46,24 +63,32 @@ public static class AppLauncher
             var target = Resolve(app);
             if (target is null) { return LaunchResult.MissingTarget; }
 
-            if (target.Executable is not null || target.AppId is not null)
+            var before = target.Executable is not null || target.AppId is not null ? SessionWindows.Capture() : [];
+            if (before.Count > 0)
             {
                 var foreground = SessionWindows.Foreground;
-                var match = FindWindow(SessionWindows.Capture(), app.Kind, target, foreground);
+                var match = FindWindow(before, app.Kind, target, foreground);
                 if (match is not null)
                 {
-                    return SessionWindows.Focus(match) ? LaunchResult.Focused : LaunchResult.FocusDenied;
-                }
+                    if (arrange)
+                    {
+                        placement = () => FindForeground(app.Kind, target,
+                            candidate => candidate.Handle == match.Handle && candidate.ProcessId == match.ProcessId);
+                    }
 
-                if (target.Executable is { } exe && !IsExplorer(app.Kind, target) && SessionWindows.HasProcess(exe))
-                {
-                    return LaunchResult.NoMainWindow;
+                    return SessionWindows.Focus(match) ? LaunchResult.Focused : LaunchResult.FocusDenied;
                 }
             }
 
+            if (target.Executable is { } exe && !IsExplorer(app.Kind, target) && SessionWindows.HasProcess(exe))
+            {
+                return LaunchResult.NoMainWindow;
+            }
+
+            int? startedProcess;
             if (target.AppId is { } appId)
             {
-                ActivateApp(appId);
+                startedProcess = ActivateApp(appId);
             }
             else
             {
@@ -80,6 +105,14 @@ public static class AppLauncher
                 }
 
                 using var process = Process.Start(start);
+                startedProcess = process?.Id;
+            }
+
+            if (arrange && (target.Executable is not null || target.AppId is not null))
+            {
+                placement = () => FindForeground(app.Kind, target, candidate => IsExplorer(app.Kind, target)
+                    ? before.All(old => old.Handle != candidate.Handle)
+                    : candidate.ProcessId == startedProcess);
             }
 
             return LaunchResult.Started;
@@ -92,6 +125,13 @@ public static class AppLauncher
         {
             return LaunchResult.Failed;
         }
+    }
+
+    private static SessionWindow? FindForeground(AppKind kind, Target target, Func<SessionWindow, bool> matchesLaunch)
+    {
+        var foreground = SessionWindows.Foreground;
+        var window = FindWindow(SessionWindows.Capture(), kind, target, foreground);
+        return window is not null && window.Handle == foreground && matchesLaunch(window) ? window : null;
     }
 
     private static SessionWindow? FindWindow(IEnumerable<SessionWindow> windows, AppKind kind, Target target, nint foreground)
@@ -165,13 +205,14 @@ public static class AppLauncher
         }
     }
 
-    private static void ActivateApp(string appId)
+    private static int ActivateApp(string appId)
     {
         var type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"), true)!;
         var manager = (IAppActivationManager)Activator.CreateInstance(type)!;
         try
         {
-            Marshal.ThrowExceptionForHR(manager.ActivateApplication(appId, null, 0, out _));
+            Marshal.ThrowExceptionForHR(manager.ActivateApplication(appId, null, 0, out var processId));
+            return (int)processId;
         }
         finally
         {

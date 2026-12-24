@@ -10,6 +10,8 @@ internal sealed class DockTile(AppDefinition definition) : INotifyPropertyChange
     public AppDefinition App { get; } = definition;
     public string Name => App.Name;
     public string Icon => string.IsNullOrWhiteSpace(App.Icon) ? "◇" : App.Icon;
+    public bool CanArrange => App.Placement is not null &&
+        App.Kind is AppKind.Executable or AppKind.Explorer or AppKind.Shortcut or AppKind.AppId;
     public string Marker => WorkspaceValidation.TargetError(App) is not null ? "!"
         : activity switch { AppActivity.Active => "◆", AppActivity.Running => "●", _ => "" };
     public string ToolTip => WorkspaceValidation.TargetError(App) is { } error

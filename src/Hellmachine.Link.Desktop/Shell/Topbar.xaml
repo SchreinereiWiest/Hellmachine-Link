@@ -24,8 +24,8 @@
                 </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel x:Name="Telemetry" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
-                <TextBlock Text="CPU —  GPU —  RAM —" Foreground="{StaticResource MutedBrush}"
-                           AutomationProperties.Name="CPU, GPU, RAM ohne Messwerte" />
+                <TextBlock Text="{Binding LiveTelemetry}" Foreground="{StaticResource MutedBrush}"
+                           AutomationProperties.Name="{Binding LiveTelemetry}" />
             </StackPanel>
             <StackPanel x:Name="Indicators" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
                 <TextBlock Text="{Binding AgentIndicator}" ToolTip="{Binding Connection}" />

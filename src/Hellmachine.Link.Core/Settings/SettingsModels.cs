@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using Hellmachine.Link.Core.Contracts;
+using Hellmachine.Link.Core.Monitoring;
 
 namespace Hellmachine.Link.Core.Settings;
 
@@ -7,9 +9,16 @@ public static class SettingsSchema
     public const int Current = 1;
 }
 
-public sealed record MachineSettings(int SchemaVersion, ComputePolicy ComputePolicy)
+public sealed record MachineSettings(int SchemaVersion, ComputePolicy ComputePolicy,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MonitoringOptions? Monitoring = null)
 {
     public static MachineSettings Defaults { get; } = new(SettingsSchema.Current, new ComputePolicy(false));
+}
+
+public sealed record MonitoringOptions(int IntervalSeconds, string ManagementAdapterId = "",
+    string ServerAdapterId = "", IReadOnlyList<ResourceTarget>? Targets = null)
+{
+    public static MonitoringOptions Defaults { get; } = new(10);
 }
 
 public sealed record UserSettings(int SchemaVersion, bool StartWithWindows, int RefreshSeconds)

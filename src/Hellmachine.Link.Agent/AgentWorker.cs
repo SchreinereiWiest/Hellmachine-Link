@@ -3,6 +3,7 @@ using System.Text.Json;
 using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Ipc;
+using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Windows.Ipc;
 using Microsoft.Extensions.Hosting.WindowsServices;
@@ -17,6 +18,7 @@ internal sealed class AgentWorker(
     JsonSettingsStore<MachineSettings> settings,
     LinkPipeEndpoint endpoint,
     DiagnosticLog log,
+    MonitoringCache monitoring,
     IHostApplicationLifetime application,
     IHostLifetime hostLifetime)
     : BackgroundService
@@ -38,8 +40,8 @@ internal sealed class AgentWorker(
 
             var handler = new AgentRequestHandler(settings, async (state, token) =>
                 new AgentStatus(runtime.Version, runtime.Mode, started,
-                    await statusReader.ReadAsync(token), TelemetrySnapshot.Unknown, state), log,
-                _ => log.Write(DiagnosticEvent.WorkspaceChanged));
+                    await statusReader.ReadAsync(token), monitoring.Read().Hardware.Summary(), state), log,
+                _ => log.Write(DiagnosticEvent.WorkspaceChanged), monitoring);
 
             await using var server = endpoint.Listen();
             log.Write(DiagnosticEvent.AgentStarted);

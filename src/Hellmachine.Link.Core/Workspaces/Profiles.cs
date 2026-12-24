@@ -4,7 +4,8 @@ namespace Hellmachine.Link.Core.Workspaces;
 
 public enum AppKind { Executable, Shortcut, AppId, Https, Explorer, Dashboard, Settings, Compute }
 
-public sealed record MonitorRule(string MonitorId, int LeftPercent, int WidthPercent);
+public sealed record MonitorRule(string MonitorId, int LeftPercent, int WidthPercent,
+    int TopPercent = 0, int HeightPercent = 100);
 
 public sealed record AppDefinition(string Id, string Name, string Icon, AppKind Kind, string Target,
     IReadOnlyList<string> Arguments, bool Pinned, MonitorRule? Placement);
