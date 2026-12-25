@@ -7,7 +7,7 @@ Hellmachine Link ist die lokale Windows-11-Anwendung für die Desktop-Erweiterun
 Für einen Windows-11-x64-Testbuild mit PowerShell 7 auf Linux oder Windows aus dem Projektordner ausführen.
 
 ```sh
-pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.5.0
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.6.0
 ```
 
 Das ZIP und seine SHA-256-Prüfsumme liegen in `artifacts/`. Auf der Hellmachine das ZIP entpacken und im entpackten Ordner in erhöhter **Windows PowerShell** starten.
@@ -29,7 +29,7 @@ Anschließend **Hellmachine Link** über das Startmenü öffnen. Für den nächs
 | `Agent` | Plattformneutraler .NET-Worker mit Generic Host und Dependency Injection. Referenziert Core, Windows und Integrations. |
 | `Tests` | Plattformneutrale xUnit-Tests für die Statusaggregation, simulierte Ergebnisse und Abbruch. Referenziert Core, Windows und Integrations. |
 
-Desktop und Agent teilen sich die Verträge und bleiben als Prozesse unabhängig. Der Windows-Dienst misst Hardware und Netzwerk. Der Konsolenmodus dient der Simulation und liefert für die Hardware unbekannte Werte. Die separate Windows-Sitzungserkennung ist weiterhin simuliert.
+Desktop und Agent teilen sich die Verträge und bleiben als Prozesse unabhängig. Der Windows-Dienst misst Hardware und Netzwerk und beobachtet für die Compute-Policy den Windows-Sitzungszustand. Der Konsolenmodus dient der Simulation. Der explizit aktivierte lokale Mock verwendet dort getrennt gekennzeichnete Testwerte für Compute.
 
 ## VS Code
 
@@ -77,7 +77,7 @@ dotnet run --project src/Hellmachine.Link.Desktop --launch-profile "Desktop (Win
 - Der installierte Agent speichert `machine.json` unter `%ProgramData%\Hellmachine Link\Agent`. Der Desktop speichert `user.json` unter `%LocalAppData%\Hellmachine Link\Desktop`. Der Konsolenmodus verwendet einen getrennten benutzerspezifischen Ordner `Hellmachine Link/Development`.
 - Fehlende Dateien ergeben typisierte Standardwerte. Schema 0 wird beim Lesen migriert und beim nächsten erfolgreichen Speichern als Schema 1 geschrieben. Beschädigte, unlesbare oder neuere Dateien bleiben erhalten und führen zu sicheren Standardwerten. Zur Wiederherstellung den betroffenen Prozess beenden, die Datei sichern und die korrigierte Datei einsetzen. Beispiele und JSON-Schemas liegen unter [examples](examples).
 - Die installierte Pipe beschränkt den Zugriff auf lokale interaktive Konten, erhöhte Administratoren und SYSTEM. Der Client prüft den Besitzer des Endpunkts. Änderungen an der Maschinenrichtlinie erfordern einen erhöhten Administrator-Token oder SYSTEM. Die Entwicklungspipe verwendet das lokale Benutzerkonto. Der Protokollumfang beschränkt sich auf Status samt Einstellungen und eine validierte Änderung der Maschinenrichtlinie.
-- Der lokale IPC-Rahmen ist auf 32 KiB begrenzt. Ein Request hat eine Bearbeitungsfrist von zwei Sekunden. Telemetrie und Ressourcenchecks kommen aus dem Hintergrundsammler. Der Desktop eröffnet für weitere Abfragen eine neue Verbindung und sendet Schreibfehler nicht automatisch erneut.
+- Der lokale IPC-Rahmen ist auf 64 KiB begrenzt. Ein Request hat eine Bearbeitungsfrist von zwei Sekunden. Telemetrie und Ressourcenchecks kommen aus dem Hintergrundsammler. Der Desktop eröffnet für weitere Abfragen eine neue Verbindung und sendet Schreibfehler nicht automatisch erneut.
 - Der Dienst speichert geschützte Zugangsdaten bei Bedarf als DPAPI-Ciphertext unter seinem virtuellen Konto. Die Foundation bietet dafür einen Dienstadapter. Eingabe und Verwendung realer Zugangsdaten gehören zu den Integrationen der späteren Meilensteine.
 - Dateilogs verwenden JSON-Zeilen und rollieren bei 1 MiB mit zwei Archiven. Der Dienst schreibt ausgewählte feste Ereigniscodes auch ins Windows-Anwendungsprotokoll. Zugangsdaten, IPC-Nutzdaten und Ausnahmetexte gelangen über diese Logger-Schnittstelle nicht in die Logs. [M0.2](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/3)
 
@@ -97,8 +97,16 @@ App-Ziele werden lokal im Profileditor gesetzt. Unterstützt sind absolute lokal
 - **Network** trennt Management und Servernetz über stabile Adapter-IDs. Unter **Settings → Agent-Monitoring bearbeiten** lassen sich als erhöhter Benutzer Messintervall, beide Adapter und bis zu sechs Prüfziele festlegen. TCP prüft den hinterlegten Host und Port. SMB prüft die angegebene Freigabewurzel im Dienst. **SMB als Benutzer prüfen** startet denselben Check separat im angemeldeten Desktop-Kontext. Prüfungen sind auf interne Adressen begrenzt und verwenden die vorhandene Windows-Netzkonfiguration. Fehlgeschlagene Prüfungen werden mit Backoff wiederholt. Linkrate in Bit/s und Traffic in Byte/s bleiben getrennte Werte. [M2.2](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/10)
 - **Logs** liest aktuelle und rotierte Ereignisse aus Agent und Desktop. Du kannst nach Level, Komponente und Zeit filtern und die sichtbaren Ereignisse als JSON exportieren. Der Export enthält Zeit, Komponente, Level und feste Ereigniscodes. Privatadressen, Freigaben, GPU-UUIDs, Dateipfade und Nutzdaten werden dabei nicht exportiert. Bei Agent-Ausfall bleiben die letzten Messwerte des aktuellen Desktop-Starts sichtbar und werden als veraltet markiert. Die Abfrage verbindet sich nach einem Neustart automatisch wieder. [M2.3](https://github.com/SchreinereiWiest/Hellmachine-Link/issues/11)
 
+## Harness und Compute
+
+**Compute** zeigt Ressourcen, Reserven, Node-ID, letzte Verbindung, Policy-Grund und das Job-Protokoll. Als erhöhter Benutzer unter **Harness und Compute-Policy** den lokalen Mock auswählen, für eine Demo **Neue Compute-Jobs zulassen** aktivieren und ein geeignetes Workspace-Profil wählen. Die Tasten für Demo, Drain, Wartung und kontrollierten Abbruch wirken auf die lokalen simulierten Aufträge. Gaming, fehlende Sitzungs- oder Ressourcendaten und ein ungeklärter Jobzustand sperren neue Jobs. Die Einstellungen, Node-ID und das Replay-Journal bleiben bei Test-Updates erhalten.
+
+Der vorliegende AI-Harness-Stand kennt die Hellmachine-Agent-API noch nicht. Der veröffentlichte Entwurf und der lokale Mock unterstützen den nächsten Abstimmungsschritt. Die Option **HTTPS-Entwurfstest** ist für eine separat bereitgestellte Testgegenstelle vorgesehen. [Vertragsprüfung und Entwurf](setup/HARNESS-DRAFT.md)
+
 ## Prüfstand
 
-Unter Linux bestanden der Restore mit Lock-Dateien, der Build inklusive WPF-Ziel ohne Warnungen und alle 53 Tests. Der Konsolen-Agent speicherte Monitoring-Einstellungen über einen Neustart hinweg und lieferte redigierte Diagnosen über IPC. Die Linux-Basismessung ohne Windows-Sensoren ergab bei zwölf IPC-Abfragen über neun Sekunden 0,53 CPU-Sekunden und maximal 54,1 MiB beobachteten RSS.
+Unter Linux bestanden der Restore mit Lock-Dateien, der Build inklusive WPF-Ziel ohne Warnungen und alle 69 Tests. Der Konsolen-Agent durchlief über IPC den Mock-Jobzyklus mit Bestätigung, Fortschritt, Abschluss, Gaming-Drain, Abbruch, Ablehnung und Neustart. Die Tests verifizieren außerdem TLS-Zertifikatsablehnung, Wiederverbindung nach simuliertem Ausfall und Replay-Schutz. WTS und DPAPI unter dem Windows-Dienstkonto sowie die Anbindung an einen freigegebenen Harness-Vertrag stehen aus.
+
+Die Basismessung für 0.5.0 ohne Windows-Sensoren ergab bei zwölf IPC-Abfragen über neun Sekunden 0,53 CPU-Sekunden und maximal 54,1 MiB beobachteten RSS.
 
 Die Abnahme von Windows-Dienst, IPC-ACL, DPAPI, WPF und Installationsablauf erfolgt auf der Hellmachine. Die [Prüfschritte](setup/INSTALL.md#prüfung-auf-der-hellmachine) enthalten auch den Wechsel zwischen Testversionen.

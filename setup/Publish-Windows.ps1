@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string] $Version = '0.5.0',
+    [string] $Version = '0.6.0',
 
     [ValidateSet('win-x64', 'win-arm64')]
     [string] $Runtime = 'win-x64'
@@ -48,7 +48,8 @@ try {
     }
 
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Setup.ps1'),
-        (Join-Path $PSScriptRoot 'INSTALL.md'), (Join-Path $root 'examples') -Destination $bundle -Recurse
+        (Join-Path $PSScriptRoot 'INSTALL.md'), (Join-Path $PSScriptRoot 'HARNESS-DRAFT.md'),
+        (Join-Path $root 'examples') -Destination $bundle -Recurse
     Set-Content -LiteralPath (Join-Path $bundle 'version.txt') -Value $Version -Encoding ascii
     New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 

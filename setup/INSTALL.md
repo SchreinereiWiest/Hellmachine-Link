@@ -7,10 +7,10 @@ Das Paket enthält den WPF-Desktop, den Windows-Agenten und die .NET-Laufzeit. F
 Mit .NET-SDK gemäß `global.json` und PowerShell 7 auf Linux oder Windows aus dem Projektordner bauen.
 
 ```sh
-pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.5.0
+pwsh -NoProfile -File setup/Publish-Windows.ps1 -Version 0.6.0
 ```
 
-Der Build erzeugt `artifacts/Hellmachine-Link-0.5.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
+Der Build erzeugt `artifacts/Hellmachine-Link-0.6.0-win-x64.zip` und die zugehörige `.sha256`-Datei. Für jede Testversion eine eigene Versionsnummer verwenden und das bisherige ZIP für eine Reparatur aufheben. Unter Windows lässt sich die übertragene Datei mit `Get-FileHash -Algorithm SHA256` gegen die Prüfsumme abgleichen.
 
 ## Installation und regelmäßige Updates
 
@@ -87,3 +87,13 @@ $last = Get-Process -Id $first.Id
 ```
 
 Windows-Laufzeittests für IPC-ACLs, DPAPI, Appbar, CAD-Layout, mehrere Monitore, DPI und native App-Aktivierung stehen aus. Die Messung des Windows-Overheads, der SMB-Test in beiden Kontokontexten und der Sensorvergleich mit der RTX 5080 sind auf der Hellmachine offen.
+
+M3 auf der Hellmachine abnehmen.
+
+1. Link in normaler Sitzung öffnen. **Compute** zeigt Sitzung, zuletzt gesehen, lokale Kapazität und Policy-Grund. Den Desktop für Änderungen bewusst erhöht erneut öffnen. In **Harness und Compute-Policy** den lokalen Mock mit kurzem Heartbeat wählen. **Neue Compute-Jobs zulassen** aktivieren und Development wählen. Fehlen frische Windows-Sitzungs- oder Ressourcendaten, bleibt die Annahme gesperrt. Für einen von der Hardware unabhängigen Mock-Test im Konsolenmodus mit den vorhandenen VS-Code-Profilen starten.
+2. Sobald der Mock verbunden ist, einen Chat-Demo-Job einreihen. Bestätigung, Fortschritt und Abschluss beobachten. Einen weiteren Job einreihen, während des Laufs auswählen und kontrolliert abbrechen. Die Anzeige wechselt über **Abbruch angefragt** zu **Abgebrochen**.
+3. Während einer Demo **Drain** oder **Wartung** setzen. Der laufende Mock-Job läuft kontrolliert aus. Neue Offerten werden abgelehnt. **Fortsetzen** wählen, danach Gaming aktivieren und eine erneute Offerte prüfen. Mit gesperrtem Bildschirm, kurzer Idle-Zeit, getrenntem Remote-Desktop und unbekannten Sensoren gegentesten.
+4. Während einer Demo den Agenten neu starten. Der Journal-Eintrag bleibt mit **Unterbrochen** sichtbar, bis er aus dem begrenzten Verlauf fällt. Der Mock registriert sich erneut und gleicht den Status ab. Node-ID und Einstellungen bleiben gleich.
+5. Für DPAPI im Dienstkonto unter **Produktivvertrag ausstehend** eine Test-URL und einen Platzhalter-Token hinterlegen. Prüfen, dass weder Konfigurationsdateien noch Log-Export den Token enthalten. Eine ausgehende Verbindung zu einer kompatiblen Testgegenstelle erst bei ausdrücklicher Auswahl des HTTPS-Entwurfstests prüfen. Der [Vertragsentwurf](HARNESS-DRAFT.md) beschreibt die Grenzen des vorhandenen AI-Harness.
+
+WTS und DPAPI unter dem Windows-Dienstkonto sowie die produktive API-Abstimmung stehen aus.

@@ -11,7 +11,8 @@ public sealed record DiagnosticEntry(DateTimeOffset Utc, DiagnosticComponent Com
     public DiagnosticLevel Level => Code switch
     {
         DiagnosticEvent.AgentFailed or DiagnosticEvent.DesktopFailed => DiagnosticLevel.Error,
-        DiagnosticEvent.SettingsInvalid or DiagnosticEvent.SettingsSaveFailed or DiagnosticEvent.RequestRejected =>
+        DiagnosticEvent.SettingsInvalid or DiagnosticEvent.SettingsSaveFailed or DiagnosticEvent.RequestRejected or
+            DiagnosticEvent.ComputeJobRejected =>
             DiagnosticLevel.Warning,
         _ => DiagnosticLevel.Information,
     };

@@ -42,6 +42,134 @@
           }
         }
       }
+    },
+    "compute": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "harness",
+        "control",
+        "allowUnattended",
+        "idleThresholdSeconds",
+        "rules"
+      ],
+      "properties": {
+        "harness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "baseUrl",
+            "heartbeatSeconds"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "disabled",
+                "mock",
+                "pending",
+                "draftTest"
+              ]
+            },
+            "baseUrl": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "heartbeatSeconds": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120
+            }
+          }
+        },
+        "control": {
+          "enum": [
+            "resume",
+            "drain",
+            "block",
+            "maintenance",
+            "doNotDisturb",
+            "forceRestricted"
+          ]
+        },
+        "allowUnattended": {
+          "type": "boolean"
+        },
+        "idleThresholdSeconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "classes",
+              "cpuReserve",
+              "gpuReserve",
+              "vramReserveMiB",
+              "parallelLimit",
+              "priorityProcesses"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,48}$"
+              },
+              "classes": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 4,
+                "items": {
+                  "enum": [
+                    "chat",
+                    "embedding",
+                    "image",
+                    "transcode"
+                  ]
+                }
+              },
+              "cpuReserve": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "gpuReserve": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "vramReserveMiB": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 262144
+              },
+              "parallelLimit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "priorityProcesses": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

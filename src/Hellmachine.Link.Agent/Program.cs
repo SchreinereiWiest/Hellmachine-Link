@@ -2,13 +2,16 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Versioning;
 using Hellmachine.Link.Agent;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Ipc;
 using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Integrations;
+using Hellmachine.Link.Integrations.Harness;
 using Hellmachine.Link.Windows;
+using Hellmachine.Link.Windows.Computing;
 using Hellmachine.Link.Windows.Ipc;
 using Hellmachine.Link.Windows.Monitoring;
 using Hellmachine.Link.Windows.Security;
@@ -69,7 +72,9 @@ Action<DiagnosticEvent> sink = code => Console.WriteLine(code switch
 if (OperatingSystem.IsWindows() && installed)
 {
     sink = WriteWindowsEvent;
-    builder.Services.AddSingleton(new DpapiCredentialStore(Path.Combine(data, "Credentials")));
+    builder.Services.AddSingleton<IHarnessCredentials>(new DpapiHarnessCredentials(
+        new DpapiCredentialStore(Path.Combine(data, "Credentials"))));
+    builder.Services.AddSingleton<IPresenceSource>(new WindowsPresence());
 }
 
 var log = new DiagnosticLog(Path.Combine(data, "Logs", "agent.jsonl"), sink);
@@ -85,6 +90,17 @@ if (OperatingSystem.IsWindows() && installed)
 builder.Services.AddSingleton(LinkSettings.Machine(Path.Combine(data, "machine.json")));
 builder.Services.AddSingleton(new LinkPipeEndpoint(installed));
 builder.Services.AddSingleton(new AgentRuntime(version, installed ? AgentMode.WindowsService : AgentMode.Simulation));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(new ComputeFiles(Path.Combine(data, "node-id.txt")));
+builder.Services.AddSingleton<WorkspacePresence>();
+builder.Services.AddSingleton<LocalMockHarness>();
+builder.Services.AddSingleton(_ => DraftHarnessClient.CreateHttpClient());
+builder.Services.AddSingleton<DraftHarnessClient>();
+builder.Services.AddSingleton(provider => new JobJournal(Path.Combine(data, "mock-jobs.json"),
+    provider.GetRequiredService<TimeProvider>(), new MockJobAdapter()));
+builder.Services.AddSingleton<ComputeWorker>();
+builder.Services.AddSingleton<IComputeRuntime>(provider => provider.GetRequiredService<ComputeWorker>());
+builder.Services.AddHostedService(provider => provider.GetRequiredService<ComputeWorker>());
 builder.Services.AddSingleton<IWindowsSessionProbe, SimulatedWindowsSessionProbe>();
 builder.Services.AddSingleton<INetworkProbe, SimulatedNetworkProbe>();
 builder.Services.AddSingleton<LocalStatusReader>();
@@ -117,7 +133,8 @@ static void WriteWindowsEvent(DiagnosticEvent code)
         var type = code switch
         {
             DiagnosticEvent.AgentFailed => EventLogEntryType.Error,
-            DiagnosticEvent.SettingsInvalid or DiagnosticEvent.SettingsSaveFailed or DiagnosticEvent.RequestRejected =>
+            DiagnosticEvent.SettingsInvalid or DiagnosticEvent.SettingsSaveFailed or DiagnosticEvent.RequestRejected or
+                DiagnosticEvent.ComputeJobRejected =>
                 EventLogEntryType.Warning,
             _ => EventLogEntryType.Information,
         };

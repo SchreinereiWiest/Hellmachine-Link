@@ -1,4 +1,5 @@
 using Hellmachine.Link.Core.Settings;
+using System.Text.Json.Serialization;
 
 namespace Hellmachine.Link.Core.Workspaces;
 
@@ -25,7 +26,8 @@ public sealed record Workspace(string Id, string Name, string Icon, string Monit
 
 public sealed record WorkspaceSettings(int SchemaVersion, string ActiveId, IReadOnlyList<Workspace> Workspaces);
 
-public sealed record WorkspaceChanged(string WorkspaceId);
+public sealed record WorkspaceChanged(string WorkspaceId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PolicyId = null);
 
 public static class WorkspaceDefaults
 {

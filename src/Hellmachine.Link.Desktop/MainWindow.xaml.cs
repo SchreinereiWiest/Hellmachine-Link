@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Hellmachine.Link.Core.Workspaces;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Desktop.Monitoring;
+using Hellmachine.Link.Desktop.Computing;
 using Hellmachine.Link.Desktop.Workspaces;
 using Microsoft.Win32;
 
@@ -24,6 +26,7 @@ public partial class MainWindow : Window
     private bool refreshingWorkspace;
     private bool sharesBusy;
     private bool logsBusy;
+    private bool computeBusy;
     private IReadOnlyList<DiagnosticEntry> logEntries = [];
     private DiagnosticEntry[] filteredEntries = [];
 
@@ -34,6 +37,9 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = viewModel;
+        ComputeControlPicker.ItemsSource = ComputePresentation.Controls;
+        DemoPicker.ItemsSource = ComputePresentation.Demonstrations;
+        DemoPicker.SelectedIndex = 0;
         LevelFilter.SelectedIndex = 0;
         ComponentFilter.SelectedIndex = 0;
         TimeFilter.SelectedIndex = 0;
@@ -71,13 +77,16 @@ public partial class MainWindow : Window
         if (index == (int)DashboardPage.Logs) { await RefreshLogEntriesAsync(); }
     }
 
-    private void WorkspaceChanged(object? sender, EventArgs e)
+    private async void WorkspaceChanged(object? sender, EventArgs e)
     {
         refreshingWorkspace = true;
         WorkspaceSelector.ItemsSource = viewModel.Workspaces.Settings.Workspaces;
         WorkspaceSelector.SelectedItem = viewModel.Workspaces.Active;
         refreshingWorkspace = false;
         viewModel.RefreshWorkspaceLabel();
+        if (sender is null || cancellationToken.IsCancellationRequested) { return; }
+        try { await viewModel.ReportWorkspaceAsync(cancellationToken); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
     }
 
     private async void SelectWorkspace(object sender, SelectionChangedEventArgs e)
@@ -105,6 +114,54 @@ public partial class MainWindow : Window
         {
             new MonitoringEditor(viewModel, settings, cancellationToken) { Owner = this }.ShowDialog();
         }
+    }
+
+    private void EditCompute(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.EditableCompute is { } config)
+        {
+            new ComputeEditor(viewModel, config, cancellationToken) { Owner = this }.ShowDialog();
+        }
+    }
+
+    private async void SetComputeControl(object sender, RoutedEventArgs e)
+    {
+        if (ComputeControlPicker.SelectedValue is ComputeControl control)
+        {
+            await RunComputeActionAsync(token => viewModel.SetComputeControlAsync(control, token), "Betriebsmodus gespeichert.");
+        }
+    }
+
+    private async void StartDemo(object sender, RoutedEventArgs e)
+    {
+        if (DemoPicker.SelectedValue is JobKind job)
+        {
+            await RunComputeActionAsync(token => viewModel.RequestDemoAsync(job, null, token),
+                "Demo für den nächsten Mock-Heartbeat vorgemerkt.");
+        }
+    }
+
+    private async void CancelDemo(object sender, RoutedEventArgs e)
+    {
+        if (Jobs.SelectedItem is JobRow { CanCancel: true } job)
+        {
+            await RunComputeActionAsync(token => viewModel.RequestDemoAsync(null, job.Id, token),
+                "Kontrollierter Abbruch beim Mock vorgemerkt.");
+        }
+        else { ComputeActionStatus.Text = "Einen aktiven Demo-Job auswählen."; }
+    }
+
+    private async Task RunComputeActionAsync(Func<CancellationToken, Task<bool>> action, string success)
+    {
+        if (computeBusy || cancellationToken.IsCancellationRequested) { return; }
+        computeBusy = true;
+        try
+        {
+            ComputeActionStatus.Text = await action(cancellationToken) ? success :
+                "Aktion nicht angenommen. Agent-Status und Berechtigungen prüfen.";
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        finally { computeBusy = false; }
     }
 
     private async void CheckShares(object sender, RoutedEventArgs e)

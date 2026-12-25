@@ -16,7 +16,8 @@ public sealed class DpapiCredentialStore(string directory)
 {
     private const int MaxSecretBytes = 4096;
 
-    public async Task StoreAsync(CredentialSlot slot, ReadOnlyMemory<byte> secret, CancellationToken cancellationToken)
+    public async Task StoreAsync(CredentialSlot slot, ReadOnlyMemory<byte> secret, CancellationToken cancellationToken,
+        byte[]? scope = null)
     {
         if (secret.Length is 0 or > MaxSecretBytes)
         {
@@ -27,7 +28,7 @@ public sealed class DpapiCredentialStore(string directory)
         var plaintext = secret.ToArray();
         try
         {
-            var encrypted = ProtectedData.Protect(plaintext, optionalEntropy: null, DataProtectionScope.CurrentUser);
+            var encrypted = ProtectedData.Protect(plaintext, scope, DataProtectionScope.CurrentUser);
             await AtomicFile.WriteAsync(GetPath(slot), encrypted, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -36,12 +37,12 @@ public sealed class DpapiCredentialStore(string directory)
         }
     }
 
-    public async Task<byte[]?> ReadAsync(CredentialSlot slot, CancellationToken cancellationToken)
+    public async Task<byte[]?> ReadAsync(CredentialSlot slot, CancellationToken cancellationToken, byte[]? scope = null)
     {
         try
         {
             var encrypted = await AtomicFile.ReadAsync(GetPath(slot), 16 * 1024, cancellationToken).ConfigureAwait(false);
-            return ProtectedData.Unprotect(encrypted, optionalEntropy: null, DataProtectionScope.CurrentUser);
+            return ProtectedData.Unprotect(encrypted, scope, DataProtectionScope.CurrentUser);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Hellmachine.Link.Core.Contracts;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Monitoring;
 
 namespace Hellmachine.Link.Core.Settings;
@@ -10,7 +11,8 @@ public static class SettingsSchema
 }
 
 public sealed record MachineSettings(int SchemaVersion, ComputePolicy ComputePolicy,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MonitoringOptions? Monitoring = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MonitoringOptions? Monitoring = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputeConfiguration? Compute = null)
 {
     public static MachineSettings Defaults { get; } = new(SettingsSchema.Current, new ComputePolicy(false));
 }

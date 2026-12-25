@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows.Media;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Contracts;
 using Hellmachine.Link.Core.Diagnostics;
 using Hellmachine.Link.Core.Ipc;
@@ -7,6 +8,7 @@ using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Core.Workspaces;
 using Hellmachine.Link.Desktop.Monitoring;
+using Hellmachine.Link.Desktop.Computing;
 using Hellmachine.Link.Windows.Monitoring;
 
 namespace Hellmachine.Link.Desktop;
@@ -23,13 +25,19 @@ internal sealed class MainWindowViewModel(
     private SettingsResult<UserSettings> user = userSettings;
     private AgentState? state;
     private string connection = "Agent wird gesucht …";
-    private (string WorkspaceId, DateTimeOffset AgentStarted)? acknowledgedWorkspace;
+    private (string WorkspaceId, string? PolicyId, DateTimeOffset AgentStarted)? acknowledgedWorkspace;
+    private DateTimeOffset workspaceReported;
     private bool workspaceUnsupported;
+    private bool workspaceSending;
+    private bool workspacePending;
     private MonitoringSnapshot? monitor;
     private MonitoringOptions? editableMonitoring;
     private DateTimeOffset? lastContact;
     private DateTimeOffset? agentStarted;
     private DateTimeOffset? legacyAgent;
+    private DateTimeOffset? preComputeAgent;
+    private ComputeStatus? compute;
+    private ComputeConfiguration? editableCompute;
     private IReadOnlyList<ResourceStatus> desktopShares = [];
     private IReadOnlyList<DiagnosticEntry> agentEntries = [];
     private readonly ResourceChecks interactiveChecks = new(new LocalResourceProbe(), TimeProvider.System, TimeSpan.FromSeconds(2));
@@ -46,9 +54,26 @@ internal sealed class MainWindowViewModel(
     public WorkspaceManager Workspaces => workspaces;
     public string DashboardWorkspace => workspaces.Active.Name;
     public string AgentIndicator => state is null ? "Agent offline" : "Agent online";
-    public string ComputeIndicator => state is null ? "Compute offline" : AllowNewJobs ? "Jobs laut Richtlinie erlaubt" : "Compute pausiert";
+    public string ComputeIndicator => state is null ? "Compute offline" : ComputePresentation.Policy(compute?.Policy);
+    public string HarnessIndicator => state is null ? "Harness —" :
+        (compute?.Mode == HarnessMode.Mock ? "Mock " : compute?.Mode == HarnessMode.DraftTest ? "Harness-Test " : "Harness ") +
+        ComputePresentation.Harness(compute?.Connection);
+    public string HarnessContact => ComputePresentation.Contact(compute?.Connection);
+    public string NodeIdentity => compute?.NodeId?.ToString("D") ?? "—";
+    public string PolicyInfo => state is null ? "Agent offline. Lokaler Zustand wird erneut abgefragt." : ComputePresentation.Why(compute?.Policy);
+    public string ComputePresence => ComputePresentation.Presence(state is null ? null : compute);
+    public string ComputeCapacity => ComputePresentation.Capacity(state is null ? null : compute?.Capacity);
+    public string ComputeReserves => ComputePresentation.Reserves(state is null ? null : compute?.Policy);
+    public string ComputeServices => compute?.Services is { Count: > 0 } list
+        ? $"Mock-Adapter · {string.Join(" · ", list)}" : "Job-Adapter ausstehend";
+    public IReadOnlyList<JobRow> ComputeJobs => ComputePresentation.Jobs(compute?.Jobs ?? []);
+    public bool CanEditCompute => state?.CanChangeSettings == true && editableCompute is not null;
+    public bool CanRunDemo => CanEditCompute && editableCompute?.Harness.Mode == HarnessMode.Mock &&
+        compute?.Connection.Phase == HarnessPhase.Online;
+    public ComputeControl CurrentControl => compute?.Control ?? ComputeControl.Resume;
+    public ComputeConfiguration? EditableCompute => CanEditCompute ? editableCompute : null;
     public string WorkspaceSync => workspaceUnsupported ? "Workspace ist lokal aktiv. Der Agent unterstützt die Meldung noch nicht."
-        : state is { } current && acknowledgedWorkspace == (workspaces.Active.Id, current.Status.StartedAtUtc)
+        : state is { } current && acknowledgedWorkspace == (workspaces.Active.Id, workspaces.Active.ComputePolicyId, current.Status.StartedAtUtc)
             ? "Agent hat den Workspace-Wechsel bestätigt."
             : "Workspace ist lokal aktiv. Agent-Bestätigung steht aus.";
     public string WindowsSession => FormatAvailability(state?.Status.Diagnostics.WindowsSession);
@@ -88,7 +113,15 @@ internal sealed class MainWindowViewModel(
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
         var knownLegacy = legacyAgent.HasValue && legacyAgent == agentStarted;
-        var reply = knownLegacy ? await agent.GetStateAsync(cancellationToken) : await agent.GetMonitoringAsync(cancellationToken);
+        var noCompute = preComputeAgent.HasValue && preComputeAgent == agentStarted;
+        var reply = knownLegacy ? await agent.GetStateAsync(cancellationToken) :
+            noCompute ? await agent.GetMonitoringAsync(cancellationToken) : await agent.GetNodeAsync(cancellationToken);
+        if (!knownLegacy && !noCompute && reply.Error == AgentError.InvalidRequest)
+        {
+            reply = await agent.GetMonitoringAsync(cancellationToken);
+            preComputeAgent = reply.State?.Status.StartedAtUtc;
+        }
+
         if (!knownLegacy && reply.Error == AgentError.InvalidRequest)
         {
             reply = await agent.GetStateAsync(cancellationToken);
@@ -102,16 +135,55 @@ internal sealed class MainWindowViewModel(
             return;
         }
 
-        var change = (workspaces.Active.Id, current.Status.StartedAtUtc);
-        if (acknowledgedWorkspace == change) { return; }
-        var notification = await agent.NotifyWorkspaceAsync(new(change.Id), cancellationToken);
-        workspaceUnsupported = notification.Error is AgentError.InvalidRequest or AgentError.UnsupportedVersion;
-        if (notification.Error == AgentError.None && notification.State?.Status.StartedAtUtc == change.StartedAtUtc)
-        {
-            acknowledgedWorkspace = change;
-        }
+        var change = (workspaces.Active.Id, workspaces.Active.ComputePolicyId, current.Status.StartedAtUtc);
+        if (acknowledgedWorkspace == change && DateTimeOffset.UtcNow - workspaceReported < TimeSpan.FromSeconds(30)) { return; }
+        await ReportWorkspaceAsync(cancellationToken);
+    }
 
-        Notify();
+    public async Task ReportWorkspaceAsync(CancellationToken token)
+    {
+        workspacePending = true;
+        if (workspaceSending) { return; }
+        workspaceSending = true;
+        try
+        {
+            while (workspacePending)
+            {
+                workspacePending = false;
+                var active = workspaces.Active;
+                var legacy = preComputeAgent.HasValue && preComputeAgent == agentStarted ||
+                    legacyAgent.HasValue && legacyAgent == agentStarted;
+                var notification = await agent.NotifyWorkspaceAsync(new(active.Id, legacy ? null : active.ComputePolicyId), token);
+                workspaceUnsupported = notification.Error is AgentError.InvalidRequest or AgentError.UnsupportedVersion;
+                if (notification is { Error: AgentError.None, State.Status: var received })
+                {
+                    acknowledgedWorkspace = (active.Id, active.ComputePolicyId, received.StartedAtUtc);
+                    workspaceReported = DateTimeOffset.UtcNow;
+                }
+
+                Notify();
+            }
+        }
+        finally { workspaceSending = false; }
+    }
+
+    public async Task<bool> UpdateComputeAsync(ComputeConfiguration next, CancellationToken token) =>
+        ApplyCompute(await agent.UpdateComputeAsync(next, token));
+
+    public async Task<bool> SetComputeControlAsync(ComputeControl control, CancellationToken token) =>
+        ApplyCompute(await agent.SetComputeControlAsync(control, token));
+
+    public async Task<bool> StoreHarnessCredentialAsync(byte[] secret, CancellationToken token) =>
+        ApplyCompute(await agent.StoreHarnessCredentialAsync(secret, token));
+
+    public async Task<bool> RequestDemoAsync(JobKind? kind, Guid? cancel, CancellationToken token) =>
+        ApplyCompute(await agent.RequestDemoAsync(kind, cancel, token));
+
+    private bool ApplyCompute(AgentReply reply)
+    {
+        if (reply.Error != AgentError.None) { return false; }
+        Apply(reply);
+        return true;
     }
 
     public async Task<bool> SaveMonitoringAsync(MonitoringOptions options, CancellationToken token)
@@ -192,7 +264,15 @@ internal sealed class MainWindowViewModel(
             {
                 monitor = null;
                 editableMonitoring = null;
+                compute = null;
+                editableCompute = null;
                 agentStarted = currentState.Status.StartedAtUtc;
+            }
+
+            if (reply.Compute is { } nextCompute)
+            {
+                compute = nextCompute;
+                editableCompute = reply.EditableCompute;
             }
 
             if (reply.Monitoring is { } measured)

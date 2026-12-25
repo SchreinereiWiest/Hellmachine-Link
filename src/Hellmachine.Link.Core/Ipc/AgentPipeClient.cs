@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using System.Text.Json;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Settings;
 using Hellmachine.Link.Core.Workspaces;
 
@@ -27,6 +28,21 @@ public sealed class AgentPipeClient(
 
     public Task<AgentReply> GetDiagnosticsAsync(CancellationToken cancellationToken) =>
         SendAsync(new(AgentProtocol.Version, AgentProtocol.GetDiagnostics, null), cancellationToken);
+
+    public Task<AgentReply> GetNodeAsync(CancellationToken token) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.GetNode, null), token);
+
+    public Task<AgentReply> UpdateComputeAsync(ComputeConfiguration settings, CancellationToken token) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.UpdateCompute, null, Compute: new(Configuration: settings)), token);
+
+    public Task<AgentReply> SetComputeControlAsync(ComputeControl control, CancellationToken token) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.SetComputeControl, null, Compute: new(Control: control)), token);
+
+    public Task<AgentReply> StoreHarnessCredentialAsync(byte[] credential, CancellationToken token) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.StoreHarnessCredential, null, Compute: new(Credential: credential)), token);
+
+    public Task<AgentReply> RequestDemoAsync(JobKind? kind, Guid? cancel, CancellationToken token) =>
+        SendAsync(new(AgentProtocol.Version, AgentProtocol.MockJob, null, Compute: new(Demo: kind, CancelJob: cancel)), token);
 
     private async Task<AgentReply> SendAsync(AgentRequest request, CancellationToken cancellationToken)
     {

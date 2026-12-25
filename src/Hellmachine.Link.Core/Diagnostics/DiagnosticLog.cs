@@ -16,6 +16,10 @@ public enum DiagnosticEvent
     DesktopStarted,
     DesktopFailed,
     WorkspaceChanged,
+    HarnessCredentialStored,
+    ComputeJobAcknowledged,
+    ComputeJobRejected,
+    ComputeJobCancellationRequested,
 }
 
 public sealed class DiagnosticLog

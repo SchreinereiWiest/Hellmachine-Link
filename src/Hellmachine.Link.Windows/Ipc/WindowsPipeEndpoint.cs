@@ -1,15 +1,17 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Hellmachine.Link.Core.Ipc;
 using Hellmachine.Link.Core.Settings;
+using Microsoft.Win32.SafeHandles;
 
 namespace Hellmachine.Link.Windows.Ipc;
 
 [SupportedOSPlatform("windows")]
-internal static class WindowsPipeEndpoint
+internal static partial class WindowsPipeEndpoint
 {
     private const PipeAccessRights ClientRights = PipeAccessRights.ReadData | PipeAccessRights.WriteData |
         PipeAccessRights.ReadAttributes | PipeAccessRights.ReadPermissions | PipeAccessRights.Synchronize;
@@ -91,8 +93,13 @@ internal static class WindowsPipeEndpoint
             return default;
         }
 
-        return access;
+        return access.CanRead && GetNamedPipeClientSessionId(pipe.SafePipeHandle, out var session)
+            ? access with { SessionId = session } : access;
     }
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetNamedPipeClientSessionId(SafePipeHandle pipe, out uint session);
 
     private static bool ServerOwnerMatches(NamedPipeClientStream pipe, bool installed)
     {

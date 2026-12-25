@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Hellmachine.Link.Core.Contracts;
+using Hellmachine.Link.Core.Computing;
 using Hellmachine.Link.Core.Monitoring;
 using Hellmachine.Link.Core.Workspaces;
 
@@ -21,7 +22,8 @@ public static class LinkSettings
 
     public static bool IsValid(MachineSettings settings) =>
         settings.SchemaVersion == SettingsSchema.Current && settings.ComputePolicy is not null &&
-        (settings.Monitoring is null || IsValid(settings.Monitoring));
+        (settings.Monitoring is null || IsValid(settings.Monitoring)) &&
+        (settings.Compute is null || ComputeValidation.IsValid(settings.Compute));
 
     public static bool IsValid(MonitoringOptions options) =>
         options.IntervalSeconds is >= 5 and <= 120 &&

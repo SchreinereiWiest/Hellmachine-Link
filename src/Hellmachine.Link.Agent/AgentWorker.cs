@@ -19,6 +19,7 @@ internal sealed class AgentWorker(
     LinkPipeEndpoint endpoint,
     DiagnosticLog log,
     MonitoringCache monitoring,
+    IComputeRuntime compute,
     IHostApplicationLifetime application,
     IHostLifetime hostLifetime)
     : BackgroundService
@@ -41,7 +42,7 @@ internal sealed class AgentWorker(
             var handler = new AgentRequestHandler(settings, async (state, token) =>
                 new AgentStatus(runtime.Version, runtime.Mode, started,
                     await statusReader.ReadAsync(token), monitoring.Read().Hardware.Summary(), state), log,
-                _ => log.Write(DiagnosticEvent.WorkspaceChanged), monitoring);
+                monitoring: monitoring, compute: compute);
 
             await using var server = endpoint.Listen();
             log.Write(DiagnosticEvent.AgentStarted);

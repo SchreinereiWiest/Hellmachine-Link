@@ -73,13 +73,55 @@
                 </StackPanel>
                 <StackPanel x:Name="ComputePage" Visibility="Collapsed">
                     <TextBlock Text="Compute" Style="{StaticResource TitleText}" />
-                    <TextBlock Text="{Binding ComputeIndicator}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Background="{StaticResource PanelBrush}" Padding="14" CornerRadius="7">
+                        <StackPanel>
+                            <TextBlock Text="{Binding ComputeIndicator}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{Binding PolicyInfo}" Style="{StaticResource SecondaryText}" Margin="0,4" />
+                            <TextBlock Text="{Binding ComputePresence}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ComputeCapacity}" Style="{StaticResource SecondaryText}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding ComputeReserves}" Style="{StaticResource SecondaryText}" />
+                            <TextBlock Text="{Binding ComputeServices}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource PanelBrush}" Padding="14" CornerRadius="7" Margin="0,9,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{Binding HarnessIndicator}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding HarnessContact}" Style="{StaticResource SecondaryText}" Margin="0,3" />
+                            <TextBlock Text="{Binding NodeIdentity, StringFormat='Node-ID {0}'}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                     <CheckBox Content="Neue Compute-Jobs zulassen"
                               IsEnabled="{Binding CanChangeMachineSettings}"
                               IsChecked="{Binding AllowNewJobs, Mode=OneWay}" Click="SaveMachinePolicy" />
                     <TextBlock Text="{Binding MachineSettingsInfo}" Style="{StaticResource SecondaryText}" />
-                    <Button Content="Job annehmen" IsEnabled="False" HorizontalAlignment="Left" Margin="0,15,0,3" />
-                    <TextBlock Text="Harness-Anbindung und Jobstatus stehen aus." Style="{StaticResource SecondaryText}" />
+                    <WrapPanel Margin="0,7,0,7">
+                        <ComboBox x:Name="ComputeControlPicker" Margin="0,3,6,3" Width="166" DisplayMemberPath="Label"
+                                  SelectedValuePath="Value" SelectedValue="{Binding CurrentControl, Mode=OneWay}"
+                                  IsEnabled="{Binding CanEditCompute}" AutomationProperties.Name="Compute-Betriebsmodus" />
+                        <Button Content="Modus _anwenden" IsEnabled="{Binding CanEditCompute}" Click="SetComputeControl" />
+                        <Button Content="_Harness und Policy bearbeiten" IsEnabled="{Binding CanEditCompute}" Click="EditCompute" />
+                    </WrapPanel>
+                    <TextBlock Text="Jobs" FontWeight="SemiBold" Margin="0,9,0,4" />
+                    <WrapPanel Margin="0,0,0,6">
+                        <ComboBox x:Name="DemoPicker" Width="154" Margin="0,3,6,3" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  IsEnabled="{Binding CanRunDemo}" AutomationProperties.Name="Demo-Job-Typ" />
+                        <Button Content="_Demo einreihen" IsEnabled="{Binding CanRunDemo}" Click="StartDemo" />
+                        <Button Content="Auswahl _abbrechen" IsEnabled="{Binding CanRunDemo}" Click="CancelDemo" />
+                    </WrapPanel>
+                    <TextBlock x:Name="ComputeActionStatus" Style="{StaticResource SecondaryText}" Margin="0,0,0,6" />
+                    <DataGrid x:Name="Jobs" ItemsSource="{Binding ComputeJobs}" IsReadOnly="True" CanUserAddRows="False"
+                              AutoGenerateColumns="False" SelectionMode="Single" Foreground="#18212C"
+                              RowBackground="#EEF4FA" AlternatingRowBackground="#DEEAF1" MaxHeight="350"
+                              AutomationProperties.Name="Job-Protokoll">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Job-ID" Binding="{Binding Id}" Width="*" MinWidth="135" />
+                            <DataGridTextColumn Header="Dienst" Binding="{Binding Service}" Width="75" />
+                            <DataGridTextColumn Header="Typ" Binding="{Binding Type}" Width="86" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="145" />
+                            <DataGridTextColumn Header="Fortschritt" Binding="{Binding Progress}" Width="83" />
+                            <DataGridTextColumn Header="Laufzeit" Binding="{Binding Runtime}" Width="70" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </StackPanel>
                 <StackPanel x:Name="NetworkPage" Visibility="Collapsed">
                     <TextBlock Text="Network" Style="{StaticResource TitleText}" />
@@ -144,6 +186,7 @@
                     <TextBlock Text="{Binding UserSettingsInfo}" Style="{StaticResource SecondaryText}" />
                     <Button Content="Workspace-_Profile bearbeiten" HorizontalAlignment="Left" Click="EditWorkspaces" Margin="0,12,0,0" />
                     <Button Content="_Agent-Monitoring bearbeiten" HorizontalAlignment="Left" Click="EditMonitoring" IsEnabled="{Binding CanEditMonitoring}" />
+                    <Button Content="_Harness und Compute-Policy" HorizontalAlignment="Left" Click="EditCompute" IsEnabled="{Binding CanEditCompute}" />
                     <TextBlock Text="Monitoring-Intervall, Adapter und Prüfziele sind maschinenweite Einstellungen."
                                Style="{StaticResource SecondaryText}" />
                 </StackPanel>

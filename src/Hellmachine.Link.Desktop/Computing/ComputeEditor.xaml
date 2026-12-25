@@ -1,0 +1,68 @@
+<Window x:Class="Hellmachine.Link.Desktop.Computing.ComputeEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Harness und Compute-Policy" Width="870" Height="625" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource LinkWindow}">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Result" Foreground="#FFC17D" TextWrapping="Wrap" Margin="0,8,0,4" />
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Abbrechen" IsCancel="True" />
+                <Button Content="Speichern" IsDefault="True" Click="Save" />
+            </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Harness-Enrollment" Style="{StaticResource TitleText}" />
+                <WrapPanel>
+                    <StackPanel>
+                        <TextBlock Text="Modus" />
+                        <ComboBox x:Name="Mode" Width="192" Margin="0,3" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  AutomationProperties.Name="Enrollment-Modus" />
+                    </StackPanel>
+                    <StackPanel Margin="12,0,0,0">
+                        <TextBlock Text="Heartbeat in Sekunden (5–120)" />
+                        <TextBox x:Name="Interval" Width="192" AutomationProperties.Name="Heartbeat-Intervall" />
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock Text="HTTPS-Basis-URL der Entwurfs-Testgegenstelle" />
+                <TextBox x:Name="BaseUrl" MaxLength="320" AutomationProperties.Name="HTTPS-Basis-URL" />
+                <TextBlock Text="Neuer Node-Token (optional)" />
+                <PasswordBox x:Name="Token" MaxLength="2048" Margin="0,3,8,7" AutomationProperties.Name="Neuer Node-Token" />
+                <TextBlock Text="Der produktive Node-Vertrag des vorhandenen AI-Harness steht aus."
+                           Style="{StaticResource SecondaryText}" Margin="0,3,0,12" />
+                <Separator Margin="0,4,0,11" />
+                <TextBlock Text="Workspace-Policy" FontSize="18" FontWeight="SemiBold" />
+                <WrapPanel Margin="0,5">
+                    <CheckBox x:Name="Unattended" Content="Unbeaufsichtigte Freigabe nach Sicherheitsprüfung" />
+                    <StackPanel>
+                        <TextBlock Text="Idle-Schwelle in Sekunden (60–3600)" />
+                        <TextBox x:Name="Idle" Width="200" AutomationProperties.Name="Idle-Schwelle" />
+                    </StackPanel>
+                </WrapPanel>
+                <DataGrid x:Name="Rules" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          Foreground="#18212C" RowBackground="#EEF4FA" AlternatingRowBackground="#DEEAF1"
+                          MinHeight="150" MaxHeight="240" AutomationProperties.Name="Compute-Policy pro Workspace">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Profil-ID" Binding="{Binding Id}" Width="108" />
+                        <DataGridCheckBoxColumn Header="Chat" Binding="{Binding Chat}" Width="54" />
+                        <DataGridCheckBoxColumn Header="Emb." Binding="{Binding Embedding}" Width="56" />
+                        <DataGridCheckBoxColumn Header="Bild" Binding="{Binding Image}" Width="52" />
+                        <DataGridCheckBoxColumn Header="AV1" Binding="{Binding Transcode}" Width="52" />
+                        <DataGridTextColumn Header="CPU %" Binding="{Binding Cpu}" Width="62" />
+                        <DataGridTextColumn Header="GPU %" Binding="{Binding Gpu}" Width="64" />
+                        <DataGridTextColumn Header="VRAM MiB" Binding="{Binding Vram}" Width="86" />
+                        <DataGridTextColumn Header="Parallel" Binding="{Binding Parallel}" Width="66" />
+                        <DataGridTextColumn Header="Prioritätsprozesse" Binding="{Binding Processes}" Width="*" MinWidth="138" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <WrapPanel Margin="0,5,0,2">
+                    <Button Content="_Profil hinzufügen" Click="AddRule" />
+                    <Button Content="Profil _entfernen" Click="RemoveRule" />
+                </WrapPanel>
+                <TextBlock Text="Prioritätsprozesse als kommagetrennte Prozessnamen erfassen. Die Profil-ID kann im Workspace ausgewählt werden."
+                           Style="{StaticResource SecondaryText}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

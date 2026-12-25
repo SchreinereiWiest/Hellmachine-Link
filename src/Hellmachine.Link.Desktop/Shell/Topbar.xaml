@@ -29,7 +29,7 @@
             </StackPanel>
             <StackPanel x:Name="Indicators" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
                 <TextBlock Text="{Binding AgentIndicator}" ToolTip="{Binding Connection}" />
-                <TextBlock Text="Harness —" Foreground="{StaticResource MutedBrush}" Margin="12,0" />
+                <TextBlock Text="{Binding HarnessIndicator}" Foreground="{StaticResource MutedBrush}" Margin="12,0" />
                 <TextBlock Text="{Binding ComputeIndicator}" ToolTip="Maschinenrichtlinie zur späteren Jobannahme" />
             </StackPanel>
             <TextBlock x:Name="ClockText" Grid.Column="3" VerticalAlignment="Center" Margin="8,0,16,0" FontWeight="SemiBold" />
